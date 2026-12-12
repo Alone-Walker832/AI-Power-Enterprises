@@ -100,6 +100,11 @@ const aboutFaqs = [
     question: "How can we start working with AI Power Enterprises?",
     answer: `Contact our team at ${company.phone}, email ${company.emails.sales}, or WhatsApp ${company.whatsapp}. We start with a scoping discussion, followed by a formal proposal and SLA framework aligned to your environment.`,
   },
+  {
+    question: "What cities does AI Power Enterprises serve in Pakistan?",
+    answer:
+      "AI Power Enterprises is headquartered in Karachi at Shahrah-e-Faisal and operates regional technical hubs in Islamabad and Lahore, with field support hubs in Multan, Faisalabad, Peshawar, Gilgit and Quetta — giving us nationwide coverage across 8 cities.",
+  },
 ];
 
 // ═══════════════════════════════════════════════════════════════════

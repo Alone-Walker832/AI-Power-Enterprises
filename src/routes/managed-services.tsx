@@ -100,6 +100,11 @@ const managedFaqs = [
     question: "Can you support infrastructure from multiple vendors?",
     answer: `Yes. We support multi-vendor environments across Microsoft, Red Hat, VMware, HPE, Dell, Cisco and Fujitsu. Contact ${company.phone} to schedule a managed-services assessment.`,
   },
+  {
+    question: "Where does AI Power Enterprises deliver managed IT services in Pakistan?",
+    answer:
+      "AI Power Enterprises is headquartered in Karachi and delivers managed IT services from 8 technical hubs nationwide — Karachi (Head Office), Islamabad, Lahore, Multan, Faisalabad, Peshawar, Gilgit and Quetta.",
+  },
 ];
 
 // ═══════════════════════════════════════════════════════════════════

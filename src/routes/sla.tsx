@@ -110,6 +110,11 @@ const slaFaqs = [
     question: "How do we start an SLA engagement?",
     answer: `Contact our SLA desk at ${company.phone}, WhatsApp us at ${company.whatsapp}, or email ${company.emails.sales} to schedule a site assessment and scope discussion.`,
   },
+  {
+    question: "Where does AI Power Enterprises provide SLA support in Pakistan?",
+    answer:
+      "AI Power Enterprises is headquartered in Karachi and provides contractual SLA support from 8 technical hubs nationwide — Karachi (Head Office), Islamabad, Lahore, Multan, Faisalabad, Peshawar, Gilgit and Quetta.",
+  },
 ];
 
 // ═══════════════════════════════════════════════════════════════════

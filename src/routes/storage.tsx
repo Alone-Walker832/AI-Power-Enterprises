@@ -98,6 +98,11 @@ const storageFaqs = [
     question: "What is the SLA response time for storage hardware?",
     answer: `Our contractual SLA commitment is a 30-minute initial response, 24/7 × 365 coverage, with part replacement within 4 working hours and onsite intervention across 8 national hubs. Contact ${company.phone} for details.`,
   },
+  {
+    question: "Where does AI Power Enterprises provide enterprise storage solutions in Pakistan?",
+    answer:
+      "AI Power Enterprises is headquartered in Karachi and deploys and supports SAN, NAS and backup infrastructure from 8 technical hubs nationwide — Karachi (Head Office), Islamabad, Lahore, Multan, Faisalabad, Peshawar, Gilgit and Quetta.",
+  },
 ];
 
 // ═══════════════════════════════════════════════════════════════════

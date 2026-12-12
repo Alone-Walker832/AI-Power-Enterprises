@@ -101,6 +101,11 @@ const networkingFaqs = [
     question: "Can you support existing networks not installed by you?",
     answer: `Yes. We support multi-vendor environments including Cisco, HPE, Dell and Fortinet — regardless of who originally deployed the infrastructure. Contact ${company.phone} for an audit.`,
   },
+  {
+    question: "Where does AI Power Enterprises provide networking services in Pakistan?",
+    answer:
+      "AI Power Enterprises is headquartered in Karachi and installs and supports networking infrastructure from 8 technical hubs nationwide — Karachi (Head Office), Islamabad, Lahore, Multan, Faisalabad, Peshawar, Gilgit and Quetta.",
+  },
 ];
 
 // ═══════════════════════════════════════════════════════════════════

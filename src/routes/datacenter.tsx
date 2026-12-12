@@ -99,6 +99,11 @@ const datacenterFaqs = [
     question: "What is the SLA for data centre support?",
     answer: `Our contractual SLA commitment is a 30-minute initial response, 24/7 × 365 coverage, with part replacement within 4 working hours and onsite intervention across 8 national hubs. Contact ${company.phone} for details.`,
   },
+  {
+    question: "Where does AI Power Enterprises provide data centre solutions in Pakistan?",
+    answer:
+      "AI Power Enterprises is headquartered in Karachi and delivers data centre design, build and operations from 8 technical hubs nationwide — Karachi (Head Office), Islamabad, Lahore, Multan, Faisalabad, Peshawar, Gilgit and Quetta.",
+  },
 ];
 
 // ═══════════════════════════════════════════════════════════════════

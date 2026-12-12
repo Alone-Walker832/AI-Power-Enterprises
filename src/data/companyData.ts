@@ -932,8 +932,8 @@ export const faqs = [
   },
 ];
 
-// ─── Chatbot FAQs (unchanged) ──────────────────────────────────
-export const chatbotFaqs = faqs.slice(0, 4);
+// ─── Chatbot FAQs (all 8) ──────────────────────────────────────
+export const chatbotFaqs = faqs;
 
 // ─── Organization JSON-LD ───────────────────────────────────────
 export const organizationSchema = {

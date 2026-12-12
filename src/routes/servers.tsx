@@ -96,6 +96,11 @@ const serversFaqs = [
     question: "Do you offer server AMC and managed support?",
     answer: `Yes. We offer Annual Maintenance Contracts and managed support with preventive maintenance, monitoring, spare parts provisioning and quarterly service reporting. Contact ${company.phone} for a quote.`,
   },
+  {
+    question: "Where does AI Power Enterprises provide server and compute support in Pakistan?",
+    answer:
+      "AI Power Enterprises is headquartered in Karachi and deploys and supports enterprise servers from 8 technical hubs nationwide — Karachi (Head Office), Islamabad, Lahore, Multan, Faisalabad, Peshawar, Gilgit and Quetta.",
+  },
 ];
 
 // ═══════════════════════════════════════════════════════════════════
