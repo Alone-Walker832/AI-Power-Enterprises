@@ -429,6 +429,8 @@ function ClientsPage() {
               src={hpePartnership}
               alt="Hewlett Packard Enterprise and AI Power Enterprises — Technology Partnership"
               className="h-auto w-full object-cover"
+              width={800}
+              height={533}
               loading="lazy"
               decoding="async"
             />

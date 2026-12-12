@@ -18,7 +18,7 @@ export function TopHeader() {
 
           <a
             href="mailto:info@aipowerent.net"
-            className="flex items-center gap-1 sm:gap-1.5 hover:text-sky-300 transition-colors text-[10px] sm:text-sm"
+            className="hidden xs:flex items-center gap-1 sm:gap-1.5 hover:text-sky-300 transition-colors text-[10px] sm:text-sm min-[480px]:flex"
           >
             <Mail className="size-3 sm:size-3.5 shrink-0" />
             <span className="whitespace-nowrap">info@aipowerent.net</span>
@@ -26,7 +26,7 @@ export function TopHeader() {
 
           <span className="hidden sm:block h-3 w-px bg-white/20" />
 
-          <span className="flex items-center gap-1 sm:gap-1.5 text-slate-300 text-[10px] sm:text-sm">
+          <span className="hidden sm:flex items-center gap-1 sm:gap-1.5 text-slate-300 text-[10px] sm:text-sm">
             <MapPin className="size-3 sm:size-3.5 shrink-0" />
             <span className="whitespace-nowrap">Karachi, Pakistan</span>
           </span>

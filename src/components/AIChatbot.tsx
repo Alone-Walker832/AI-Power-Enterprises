@@ -123,7 +123,7 @@ export function AIChatbot() {
         <Button
           onClick={() => setOpen(true)}
           aria-label="Open AI Assistant"
-          className="group fixed bottom-24 right-6 z-40 flex h-12 items-center gap-2.5 rounded-full border border-primary/30 bg-gradient-to-r from-primary to-primary/90 px-4 font-sans text-xs font-bold text-primary-foreground shadow-lg shadow-primary/30 transition-all duration-300 hover:-translate-y-1 hover:scale-105 hover:shadow-xl hover:shadow-primary/40 active:scale-95"
+          className="group fixed bottom-[5.75rem] right-6 z-40 flex h-12 min-h-[48px] items-center gap-2.5 rounded-full border border-primary/30 bg-gradient-to-r from-primary to-primary/90 px-4 font-sans text-xs font-bold text-primary-foreground shadow-lg shadow-primary/30 transition-all duration-300 hover:-translate-y-1 hover:scale-105 hover:shadow-xl hover:shadow-primary/40 active:scale-95"
         >
           <div className="relative flex items-center justify-center">
             <Bot className="size-4.5 transition-transform duration-300 group-hover:rotate-12" />
@@ -142,7 +142,7 @@ export function AIChatbot() {
         <div
           role="dialog"
           aria-label="AI Assistant Window"
-          className="fixed bottom-24 right-6 z-50 w-[min(22rem,calc(100vw-2rem))] h-[28rem] animate-in fade-in slide-in-from-bottom-4 duration-300"
+          className="fixed bottom-[5.75rem] right-6 z-50 w-[min(22rem,calc(100vw-2rem))] h-[min(28rem,80svh)] animate-in fade-in slide-in-from-bottom-4 duration-300"
         >
           {/* Animated Border Wrapper */}
           <div className="relative h-full w-full rounded-2xl p-[2px] bg-gradient-to-r from-primary via-purple-500 to-primary bg-[length:300%_300%] animate-border-spin">
@@ -155,6 +155,10 @@ export function AIChatbot() {
                       src={logo}
                       alt="AI Power Enterprises"
                       className="h-full w-full rounded-lg object-contain"
+                      width={40}
+                      height={40}
+                      loading="lazy"
+                      decoding="async"
                     />
                     <span className="absolute -bottom-0.5 -right-0.5 size-2.5 rounded-full bg-emerald-400 ring-2 ring-background" />
                   </div>

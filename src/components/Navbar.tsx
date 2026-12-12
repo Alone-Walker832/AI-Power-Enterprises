@@ -111,6 +111,8 @@ const BrandMark = memo(function BrandMark() {
         src={logo}
         alt="AI Power Enterprises Logo"
         className="h-9 w-auto object-contain sm:h-11 lg:h-12"
+        width={48}
+        height={48}
         loading="eager"
         decoding="async"
       />
@@ -438,7 +440,7 @@ export function Navbar() {
         <BrandMark />
 
         {/* ─── Desktop Navigation ─── */}
-        <ul className="hidden items-center gap-0.5 xl:flex">
+        <ul className="hidden items-center gap-0.5 lg:flex">
           <li>
             <Link
               to="/"
@@ -480,7 +482,7 @@ export function Navbar() {
         <div className="flex items-center gap-1 sm:gap-2">
           <Button
             asChild
-            className="hidden sm:inline-flex h-9 px-4 text-sm font-semibold bg-gradient-to-r from-primary to-primary/90 text-primary-foreground shadow-md shadow-primary/30 hover:scale-105 hover:shadow-lg hover:shadow-primary/40 transition-all group rounded-lg"
+            className="hidden sm:inline-flex h-9 px-4 text-sm font-semibold bg-gradient-to-r from-primary to-primary/85 text-primary-foreground shadow-md shadow-primary/25 hover:scale-[1.03] hover:shadow-lg hover:shadow-primary/40 hover:from-primary/95 hover:to-primary/80 transition-all duration-200 group rounded-lg border border-primary/20"
           >
             <Link to="/contact" hash="request">
               Request Quote
@@ -496,7 +498,7 @@ export function Navbar() {
               <Button
                 variant="ghost"
                 size="icon"
-                className="min-h-10 min-w-10 rounded-full hover:bg-primary/20 xl:hidden focus-visible:ring-2 focus-visible:ring-primary/50"
+                className="min-h-10 min-w-10 rounded-full hover:bg-primary/20 lg:hidden focus-visible:ring-2 focus-visible:ring-primary/50"
                 aria-label="Toggle navigation menu"
               >
                 <Hamburger open={open} />
@@ -514,6 +516,8 @@ export function Navbar() {
                       src={logo}
                       alt="AI Power Enterprises Logo"
                       className="h-8 w-auto object-contain"
+                      width={32}
+                      height={32}
                       loading="lazy"
                       decoding="async"
                     />

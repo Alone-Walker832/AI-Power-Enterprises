@@ -12,7 +12,7 @@ export function MetricsSection() {
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true, margin: "-60px" }}
             transition={{ duration: 0.45, delay: index * 0.08 }}
-            className="card-lift accent-bar relative overflow-hidden rounded-2xl border border-border bg-card p-7 shadow-sm"
+            className="accent-bar relative overflow-hidden rounded-2xl border border-border/70 bg-card p-7 shadow-sm transition-all duration-300 hover:border-primary/30 hover:shadow-lg hover:shadow-primary/5 hover:-translate-y-1"
           >
             <p className="font-display text-4xl font-bold text-gradient">{metric.value}</p>
             <p className="mt-3 text-sm font-semibold">{metric.label}</p>

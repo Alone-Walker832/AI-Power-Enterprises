@@ -12,7 +12,7 @@ export function WhatsAppBtn() {
             target="_blank"
             rel="noopener noreferrer"
             aria-label="Chat with AI Power Enterprises on WhatsApp"
-            className="group fixed bottom-6 right-6 z-50 flex size-14 items-center justify-center rounded-full bg-[#25D366] text-white shadow-lg shadow-[#25D366]/30 transition-all duration-300 hover:-translate-y-1 hover:scale-105 hover:bg-[#20bd5a] hover:shadow-2xl hover:shadow-[#25D366]/50 active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#25D366]/40"
+            className="group fixed bottom-6 right-6 z-[55] flex size-14 items-center justify-center rounded-full bg-[#25D366] text-white shadow-lg shadow-[#25D366]/30 transition-all duration-300 hover:-translate-y-1 hover:scale-105 hover:bg-[#20bd5a] hover:shadow-2xl hover:shadow-[#25D366]/50 active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#25D366]/40"
           >
             {/* Animated Ping Glow Ring */}
             <span className="absolute -inset-1 -z-10 rounded-full bg-[#25D366]/40 opacity-75 blur-sm transition-all group-hover:bg-[#25D366]/60 group-hover:blur-md" />

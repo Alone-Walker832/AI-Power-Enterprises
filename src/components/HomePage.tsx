@@ -352,17 +352,17 @@ export default function HomePage() {
                 <Button
                   asChild
                   size="lg"
-                  className="h-11 px-5 text-sm font-semibold bg-primary text-primary-foreground shadow-lg shadow-primary/30 hover:shadow-xl hover:shadow-primary/40 transition-all hover:scale-[1.02] active:scale-[0.98]"
+                  className="h-11 px-5 text-sm font-semibold bg-gradient-to-r from-primary to-primary/85 text-primary-foreground shadow-lg shadow-primary/30 hover:shadow-xl hover:shadow-primary/40 transition-all duration-200 hover:scale-[1.02] hover:from-primary hover:to-primary/90 active:scale-[0.98] border border-primary/20"
                 >
                   <Link to="/services">
                     Explore Services
-                    <ArrowRight className="ml-1.5 size-4" />
+                    <ArrowRight className="ml-1.5 size-4 transition-transform group-hover:translate-x-0.5" />
                   </Link>
                 </Button>
                 <Button
                   asChild
                   variant="outline"
-                  className="h-11 border-border bg-background/50 px-5 text-sm font-semibold text-foreground hover:bg-accent hover:border-primary/30 transition-all backdrop-blur-sm"
+                  className="h-11 border-border/80 bg-background/60 px-5 text-sm font-semibold text-foreground hover:bg-accent/80 hover:border-primary/40 transition-all duration-200 backdrop-blur-sm"
                 >
                   <Link to="/contact" hash="request">
                     SLA Consultation
@@ -408,6 +408,8 @@ export default function HomePage() {
                           src={partner.logo}
                           alt={`${partner.name} logo`}
                           className="h-full w-full object-contain p-1.5"
+                          width={48}
+                          height={48}
                           loading="lazy"
                           decoding="async"
                         />
@@ -561,12 +563,14 @@ export default function HomePage() {
               {[...partnerBadges, ...partnerBadges, ...partnerBadges].map((partner, index) => (
                 <div
                   key={`${partner.name}-${index}`}
-                  className="group relative flex h-16 w-28 sm:h-20 sm:w-32 lg:h-24 lg:w-36 flex-shrink-0 items-center justify-center rounded-xl border-2 border-border/40 bg-white/70 p-3 shadow-md backdrop-blur-sm transition-all duration-300 hover:z-20 hover:scale-110 hover:-translate-y-1 hover:border-primary/50 hover:shadow-2xl hover:shadow-primary/20 dark:bg-slate-800/70 dark:border-slate-700/50"
+                  className="group relative flex h-16 w-28 sm:h-20 sm:w-32 lg:h-24 lg:w-36 flex-shrink-0 items-center justify-center rounded-xl border border-border/50 bg-white/80 p-3 shadow-sm backdrop-blur-sm transition-all duration-300 hover:z-20 hover:scale-110 hover:-translate-y-1.5 hover:border-primary/40 hover:shadow-2xl hover:shadow-primary/15 hover:bg-white dark:bg-slate-800/80 dark:border-slate-700/40 dark:hover:bg-slate-800"
                 >
                   <img
                     src={partner.logo}
                     alt={`${partner.name} logo`}
                     className="h-full w-full object-contain transition-all duration-300 group-hover:scale-105"
+                    width={120}
+                    height={80}
                     loading="lazy"
                     decoding="async"
                   />
@@ -603,6 +607,8 @@ export default function HomePage() {
                 src={hpePartnership}
                 alt="Hewlett Packard Enterprise and AI Power Enterprises — Technology Partnership"
                 className="h-auto w-full object-cover"
+                width={800}
+                height={533}
                 loading="lazy"
                 decoding="async"
               />
@@ -621,6 +627,8 @@ export default function HomePage() {
                 src={partner.logo}
                 alt={`${partner.name} logo`}
                 className="h-full w-full object-contain"
+                width={80}
+                height={56}
                 loading="lazy"
                 decoding="async"
               />
@@ -659,7 +667,7 @@ export default function HomePage() {
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true, margin: "-40px" }}
                 transition={{ duration: 0.4, delay: index * 0.05 }}
-                className="card-lift group relative overflow-hidden rounded-xl border border-border bg-card p-6 text-center transition-all hover:border-primary/40 hover:shadow-xl hover:-translate-y-1"
+                className="group relative overflow-hidden rounded-xl border border-border/70 bg-card p-6 text-center transition-all duration-300 hover:border-primary/40 hover:shadow-xl hover:shadow-primary/5 hover:-translate-y-1.5 hover:bg-card/80"
               >
                 <span className="inline-flex size-12 items-center justify-center rounded-full bg-primary/10 text-primary group-hover:bg-primary group-hover:text-primary-foreground transition-all">
                   <Icon className="size-6" />
@@ -716,7 +724,7 @@ export default function HomePage() {
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, margin: "-40px" }}
               transition={{ duration: 0.3, delay: index * 0.04 }}
-              className="card-lift group relative overflow-hidden rounded-xl border border-border bg-card p-4 text-center transition-all hover:border-primary/40 hover:shadow-xl hover:-translate-y-1"
+              className="group relative overflow-hidden rounded-xl border border-border/70 bg-card p-4 text-center transition-all duration-300 hover:border-primary/40 hover:shadow-xl hover:shadow-primary/5 hover:-translate-y-1.5 hover:bg-card/80"
             >
               <Link to={service.link} className="block">
                 <span className="inline-flex size-10 items-center justify-center rounded-lg bg-primary/10 text-primary group-hover:bg-primary group-hover:text-primary-foreground transition-all">
@@ -772,7 +780,7 @@ export default function HomePage() {
             {sectors.map((sector) => (
               <div
                 key={sector.label}
-                className="flex items-center gap-1.5 sm:gap-2 rounded-full border border-border bg-background px-3 py-1.5 sm:px-4 sm:py-2 text-xs sm:text-sm font-medium text-foreground shadow-sm hover:shadow-md hover:border-primary/30 transition-all hover:-translate-y-0.5"
+                className="flex items-center gap-1.5 sm:gap-2 rounded-full border border-border/70 bg-background px-3 py-1.5 sm:px-4 sm:py-2 text-xs sm:text-sm font-medium text-foreground shadow-sm hover:shadow-md hover:border-primary/40 hover:bg-primary/5 hover:text-primary transition-all duration-200 hover:-translate-y-0.5"
               >
                 <sector.icon className="size-3.5 sm:size-4 text-primary" />
                 {sector.label}
@@ -988,7 +996,7 @@ export default function HomePage() {
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true, margin: "-40px" }}
                 transition={{ duration: 0.35, delay: index * 0.05 }}
-                className="card-lift relative overflow-hidden rounded-xl border border-border bg-card p-5 hover:border-primary/30 hover:shadow-xl transition-all hover:-translate-y-1"
+                className="relative overflow-hidden rounded-xl border border-border/70 bg-card p-5 hover:border-primary/30 hover:shadow-xl hover:shadow-primary/5 transition-all duration-300 hover:-translate-y-1.5"
               >
                 <span className="inline-flex size-9 items-center justify-center rounded-lg bg-primary/10 font-display text-xs font-bold text-primary">
                   {step.number}
@@ -1007,7 +1015,7 @@ export default function HomePage() {
 
       {/* ─── 11. CTA ─── */}
       <section className="mx-auto max-w-7xl px-4 pb-16 sm:px-6 lg:px-8 lg:pb-20">
-        <div className="relative overflow-hidden rounded-2xl border border-border bg-gradient-to-br from-primary/5 via-background to-primary/5 px-6 py-12 text-center sm:px-10">
+        <div className="relative overflow-hidden rounded-2xl border border-primary/20 bg-gradient-to-br from-primary/8 via-background to-primary/5 px-6 py-12 text-center sm:px-10 shadow-lg shadow-primary/5">
           <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,_#0EA5E9_0%,_transparent_60%)] opacity-[0.04]" />
           <div className="relative mx-auto max-w-2xl">
             <Zap className="mx-auto size-8 text-primary" />
