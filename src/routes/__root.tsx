@@ -1,4 +1,4 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+﻿import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   Outlet,
   Link,
@@ -16,7 +16,7 @@ import { TopHeader } from "@/components/TopHeader";
 import { Footer } from "@/components/Footer";
 import { NotFound } from "@/components/NotFound";
 
-// ─── Lazy loaded — alag chunk, first paint fast ──────────────────
+// â”€â”€â”€ Lazy loaded â€” alag chunk, first paint fast â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 const WhatsAppBtn = lazy(() =>
   import("@/components/WhatsAppBtn").then((m) => ({
     default: m.WhatsAppBtn,
@@ -39,11 +39,11 @@ import {
   stripContext,
 } from "@/data/companyData";
 
-// ═══════════════════════════════════════════════════════════════════
-// JSON-LD Graph — Organization + WebSite + LocalBusiness
+// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+// JSON-LD Graph â€” Organization + WebSite + LocalBusiness
 // @context stripped from children (avoid duplication inside @graph)
 // All data sourced from companyData.ts (single source of truth)
-// ═══════════════════════════════════════════════════════════════════
+// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
 const organizationNode = {
   ...stripContext(organizationSchema),
   "@id": `${siteConfig.url}/#organization`,
@@ -67,13 +67,13 @@ const JSON_LD_GRAPH = {
   "@graph": [organizationNode, websiteNode, localBusinessNode],
 };
 
-// ═══════════════════════════════════════════════════════════════════
-// Theme FOUC Prevention — runs before paint, no flicker
-// ═══════════════════════════════════════════════════════════════════
+// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+// Theme FOUC Prevention â€” runs before paint, no flicker
+// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
 const THEME_INIT_SCRIPT = `
 (function(){
   try {
-    var stored = localStorage.getItem('theme');
+    var stored = localStorage.getItem('ape-theme');
     var prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
     var theme = stored || (prefersDark ? 'dark' : 'light');
     var root = document.documentElement;
@@ -88,9 +88,9 @@ const THEME_INIT_SCRIPT = `
 })();
 `;
 
-// ═══════════════════════════════════════════════════════════════════
+// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
 // Premium Loading Fallback
-// ═══════════════════════════════════════════════════════════════════
+// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
 function PremiumLoader() {
   return (
     <div
@@ -130,14 +130,14 @@ function PremiumLoader() {
         </svg>
         <div className="z-10 h-6 w-6 rounded-full bg-primary shadow-lg shadow-primary/30 animate-pulse" />
       </div>
-      <span className="sr-only">Loading…</span>
+      <span className="sr-only">Loadingâ€¦</span>
     </div>
   );
 }
 
-// ═══════════════════════════════════════════════════════════════════
+// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
 // Error Boundary Component
-// ═══════════════════════════════════════════════════════════════════
+// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
 function ErrorComponent({
   error,
   reset,
@@ -173,7 +173,7 @@ function ErrorComponent({
       <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,rgba(255,0,0,0.05),transparent_50%)]" />
       <div className="glass-card relative z-10 w-full max-w-lg rounded-3xl border border-destructive/30 bg-background/80 p-8 text-center shadow-2xl backdrop-blur-xl animate-in fade-in slide-in-from-bottom-6 duration-500">
         <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-destructive/10 text-3xl">
-          ⚠️
+          âš ï¸
         </div>
         <h1 className="text-2xl font-bold tracking-tight">Unexpected Error</h1>
         <p className="mt-2 text-sm text-muted-foreground">
@@ -206,7 +206,7 @@ function ErrorComponent({
             onClick={handleCopyError}
             className="inline-flex items-center rounded-xl border border-input bg-background px-6 py-2.5 text-sm font-medium text-foreground transition-all hover:bg-accent hover:scale-105"
           >
-            {copied ? "✓ Copied" : "Copy details"}
+            {copied ? "âœ“ Copied" : "Copy details"}
           </button>
         </div>
       </div>
@@ -214,10 +214,10 @@ function ErrorComponent({
   );
 }
 
-// ═══════════════════════════════════════════════════════════════════
-// Root Route — Global <head> defaults + JSON-LD
+// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+// Root Route â€” Global <head> defaults + JSON-LD
 // Each page overrides title/description/canonical via its own head()
-// ═══════════════════════════════════════════════════════════════════
+// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
 export const Route = createRootRouteWithContext<{
   queryClient: QueryClient;
 }>()({
@@ -264,7 +264,7 @@ export const Route = createRootRouteWithContext<{
       { property: "og:image:height", content: "630" },
       {
         property: "og:image:alt",
-        content: `${company.name} — ${company.tagline}`,
+        content: `${company.name} â€” ${company.tagline}`,
       },
       { property: "og:locale", content: siteConfig.locale },
 
@@ -304,14 +304,14 @@ export const Route = createRootRouteWithContext<{
       { name: "color-scheme", content: "light dark" },
     ],
     links: [
-      // ⚠️ NO `rel: "canonical"` HERE — ON PURPOSE.
+      // âš ï¸ NO `rel: "canonical"` HERE â€” ON PURPOSE.
       //
       // TanStack Router merges head tags from the matched route chain,
       // root-first. `appendUniqueUserTags` de-duplicates by tag name, so a
       // canonical declared here would WIN and discard the per-page
       // canonical from every route's own head(). That produced
       // `<link rel="canonical" href="https://www.aipowerent.net">` on
-      // /services, /cctv, /sla ... — i.e. every inner page telling Google
+      // /services, /cctv, /sla ... â€” i.e. every inner page telling Google
       // it is a duplicate of the homepage. It is a direct cause of the
       // "Duplicate without user-selected canonical" report.
       //
@@ -321,7 +321,7 @@ export const Route = createRootRouteWithContext<{
       { rel: "apple-touch-icon", href: "/apple-touch-icon.png" },
       { rel: "manifest", href: "/site.webmanifest" },
 
-      // Fonts — preconnect + preload + stylesheet (Inter — GTSol360 style)
+      // Fonts â€” preconnect + preload + stylesheet (Inter â€” GTSol360 style)
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
       {
         rel: "preconnect",
@@ -342,7 +342,7 @@ export const Route = createRootRouteWithContext<{
       { rel: "stylesheet", href: appCss },
     ],
     scripts: [
-      // Theme init — MUST be first, inline, synchronous
+      // Theme init â€” MUST be first, inline, synchronous
       { dangerouslySetInnerHTML: { __html: THEME_INIT_SCRIPT } },
       // JSON-LD Graph
       {
@@ -357,9 +357,9 @@ export const Route = createRootRouteWithContext<{
   errorComponent: ErrorComponent,
 });
 
-// ═══════════════════════════════════════════════════════════════════
-// Root Shell — HTML skeleton
-// ═══════════════════════════════════════════════════════════════════
+// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+// Root Shell â€” HTML skeleton
+// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
 function RootShell({ children }: { children: ReactNode }) {
   return (
     <html lang="en-PK" dir="ltr" className="scroll-smooth antialiased" suppressHydrationWarning>
@@ -380,9 +380,9 @@ function RootShell({ children }: { children: ReactNode }) {
   );
 }
 
-// ═══════════════════════════════════════════════════════════════════
-// Root Component — Layout + global UX enhancements
-// ═══════════════════════════════════════════════════════════════════
+// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+// Root Component â€” Layout + global UX enhancements
+// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   const location = useLocation();

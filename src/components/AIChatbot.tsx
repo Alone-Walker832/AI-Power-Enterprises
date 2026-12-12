@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+﻿import { useState, useEffect, useRef } from "react";
 import { Bot, Send, X, Sparkles, RefreshCw, MessageSquare, Phone, MessageCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -31,7 +31,7 @@ const waAction: BotAction = {
   icon: "whatsapp",
 };
 
-// ─── Keyword Matrix ───────────────────────────────────────────────
+// â”€â”€â”€ Keyword Matrix â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 const keywordMatrix: {
   keys: string[];
   response: string;
@@ -43,7 +43,7 @@ const keywordMatrix: {
       "contract", "support contract", "coverage window", "repair time", "escalation",
       "mission critical", "business critical",
     ],
-    response: `Our SLA guarantees a 30-minute initial response, 24/7 × 365 coverage, and part replacement within 4 working hours. We operate 8 technical hubs nationwide — from Karachi to Islamabad, Lahore, Multan, Faisalabad, Peshawar, Gilgit and Quetta.`,
+    response: `Our SLA guarantees a 30-minute initial response, 24/7 Ã— 365 coverage, and part replacement within 4 working hours. We operate 8 technical hubs nationwide â€” from Karachi to Islamabad, Lahore, Multan, Faisalabad, Peshawar, Gilgit and Quetta.`,
     actions: [callAction, waAction],
   },
   {
@@ -52,7 +52,7 @@ const keywordMatrix: {
       "video surveillance", "security camera", "hikvision", "dahua",
       "axis", "bosch", "vms", "command room", "ptz",
     ],
-    response: `We design, install, and maintain enterprise IP CCTV systems — from site assessment and camera placement to network video transmission, NVR/SAN storage, command rooms, and 24/7 SLA-backed preventive maintenance across Pakistan.`,
+    response: `We design, install, and maintain enterprise IP CCTV systems â€” from site assessment and camera placement to network video transmission, NVR/SAN storage, command rooms, and 24/7 SLA-backed preventive maintenance across Pakistan.`,
     actions: [callAction, waAction],
   },
   {
@@ -61,7 +61,7 @@ const keywordMatrix: {
       "cisco ucs", "fujitsu", "compute", "processor", "cpu", "virtualization",
       "vmware", "hyper-v", "esxi", "openshift",
     ],
-    response: `We supply and support HPE ProLiant, Dell PowerEdge, Cisco UCS and Fujitsu enterprise servers — including rack, blade and engineered compute platforms. We cover the full lifecycle from sizing and deployment to 24/7 SLA-backed hardware support.`,
+    response: `We supply and support HPE ProLiant, Dell PowerEdge, Cisco UCS and Fujitsu enterprise servers â€” including rack, blade and engineered compute platforms. We cover the full lifecycle from sizing and deployment to 24/7 SLA-backed hardware support.`,
     actions: [callAction, waAction],
   },
   {
@@ -70,7 +70,7 @@ const keywordMatrix: {
       "crac", "ups", "power distribution", "dcim", "tia-942", "cooling",
       "hot aisle", "cold aisle", "containment", "pdu",
     ],
-    response: `We build end-to-end data centre environments — TIA-942 design, server racks, structured cabling, UPS, precision CRAC cooling, DCIM monitoring, and 24/7 operations support. We serve organisations in Karachi, Islamabad, Lahore and across Pakistan.`,
+    response: `We build end-to-end data centre environments â€” TIA-942 design, server racks, structured cabling, UPS, precision CRAC cooling, DCIM monitoring, and 24/7 operations support. We serve organisations in Karachi, Islamabad, Lahore and across Pakistan.`,
     actions: [callAction, waAction],
   },
   {
@@ -79,7 +79,7 @@ const keywordMatrix: {
       "cabling", "cable", "cat6", "fibre", "fiber", "lan", "wan", "vlan",
       "firewall", "vpn", "fortinet", "aruba", "cisco", "structured cabling",
     ],
-    response: `We deploy structured cabling (Cat6/Cat6A/fibre), enterprise routing & switching, corporate Wi-Fi, next-gen firewalls, and VPN — from site assessment to commissioning. All installations are Fluke-certified and supported with a 30-minute SLA.`,
+    response: `We deploy structured cabling (Cat6/Cat6A/fibre), enterprise routing & switching, corporate Wi-Fi, next-gen firewalls, and VPN â€” from site assessment to commissioning. All installations are Fluke-certified and supported with a 30-minute SLA.`,
     actions: [callAction, waAction],
   },
   {
@@ -97,7 +97,7 @@ const keywordMatrix: {
       "monitoring", "operations", "incident", "preventive maintenance",
       "resident engineer", "amc services", "outsource",
     ],
-    response: `Our Managed IT Services include 24/7 helpdesk, infrastructure monitoring, incident & problem management, preventive maintenance, resident engineering, and quarterly reporting — all under a contractual SLA tailored to your environment.`,
+    response: `Our Managed IT Services include 24/7 helpdesk, infrastructure monitoring, incident & problem management, preventive maintenance, resident engineering, and quarterly reporting â€” all under a contractual SLA tailored to your environment.`,
     actions: [callAction, waAction],
   },
   {
@@ -105,7 +105,7 @@ const keywordMatrix: {
       "pricing", "price", "cost", "quote", "how much", "rate", "tariff",
       "package", "plan", "budget",
     ],
-    response: `Pricing depends on your infrastructure scope, coverage window, and site count. The quickest way to get a tailored quote is to reach us directly — our team typically turns around proposals within 24 hours.`,
+    response: `Pricing depends on your infrastructure scope, coverage window, and site count. The quickest way to get a tailored quote is to reach us directly â€” our team typically turns around proposals within 24 hours.`,
     actions: [callAction, waAction],
   },
   {
@@ -113,7 +113,7 @@ const keywordMatrix: {
       "contact", "phone", "email", "reach", "call us", "get in touch",
       "speak to", "talk to", "reach out",
     ],
-    response: `You can reach our team at:\n📞 ${company.phone}\n📧 ${company.emails.sales}\n\nOr drop us a WhatsApp — we respond quickly.`,
+    response: `You can reach our team at:\nðŸ“ž ${company.phone}\nðŸ“§ ${company.emails.sales}\n\nOr drop us a WhatsApp â€” we respond quickly.`,
     actions: [callAction, waAction],
   },
   {
@@ -122,7 +122,7 @@ const keywordMatrix: {
       "multan", "faisalabad", "peshawar", "gilgit", "quetta", "pakistan",
       "office", "branch", "hub",
     ],
-    response: `AI Power Enterprises is headquartered in Karachi — ${company.address}. We operate technical hubs in Islamabad, Lahore, Multan, Faisalabad, Peshawar, Gilgit and Quetta for onsite field support.`,
+    response: `AI Power Enterprises is headquartered in Karachi â€” ${company.address}. We operate technical hubs in Islamabad, Lahore, Multan, Faisalabad, Peshawar, Gilgit and Quetta for onsite field support.`,
     actions: [callAction, waAction],
   },
   {
@@ -130,7 +130,7 @@ const keywordMatrix: {
       "hours", "working hours", "business hours", "open", "office hours",
       "timings", "schedule", "when", "available",
     ],
-    response: `Our office is open Monday – Saturday, 9:00 AM – 7:00 PM (PKT). For mission-critical SLA contracts, our support desk is available 24/7 × 365.`,
+    response: `Our office is open Monday â€“ Saturday, 9:00 AM â€“ 7:00 PM (PKT). For mission-critical SLA contracts, our support desk is available 24/7 Ã— 365.`,
     actions: [callAction, waAction],
   },
   {
@@ -138,7 +138,7 @@ const keywordMatrix: {
       "partner", "vendor", "microsoft", "red hat", "fujitsu", "dell",
       "certified", "alliance", "oem",
     ],
-    response: `We hold certified partnerships with Microsoft, Red Hat, HPE, Dell, Cisco, and Fujitsu — allowing us to deliver enterprise-grade infrastructure with full vendor support backing.`,
+    response: `We hold certified partnerships with Microsoft, Red Hat, HPE, Dell, Cisco, and Fujitsu â€” allowing us to deliver enterprise-grade infrastructure with full vendor support backing.`,
     actions: [callAction, waAction],
   },
 ];
@@ -220,12 +220,12 @@ export function AIChatbot() {
             role: "bot",
             text: matched.response,
             time: getFormattedTime(),
-            actions: matched.actions,
+            ...(matched.actions ? { actions: matched.actions } : {}),
           }
         : {
             id: (Date.now() + 1).toString(),
             role: "bot",
-            text: `Thanks for reaching out! For detailed information on that topic, our technical team is best placed to help — feel free to call or WhatsApp us directly.`,
+            text: `Thanks for reaching out! For detailed information on that topic, our technical team is best placed to help â€” feel free to call or WhatsApp us directly.`,
             time: getFormattedTime(),
             actions: [callAction, waAction],
           };
@@ -249,7 +249,7 @@ export function AIChatbot() {
 
   return (
     <>
-      {/* ─── Floating Trigger Button ─── */}
+      {/* â”€â”€â”€ Floating Trigger Button â”€â”€â”€ */}
       {!open && (
         <Button
           onClick={() => setOpen(true)}
@@ -268,7 +268,7 @@ export function AIChatbot() {
         </Button>
       )}
 
-      {/* ─── Chat Widget Window ─── */}
+      {/* â”€â”€â”€ Chat Widget Window â”€â”€â”€ */}
       {open && (
         <div
           role="dialog"
