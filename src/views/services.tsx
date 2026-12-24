@@ -1,9 +1,9 @@
 "use client";
 
+import { reveal } from "@/lib/reveal";
 import Link from "next/link";
 import Image from "next/image";
-import { motion, useScroll, useTransform } from "motion/react";
-import { useRef, useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { type LucideIcon } from "lucide-react";
 import {
   CheckCircle2,
@@ -102,12 +102,9 @@ function scrollToSection(id: string) {
 function ServiceCard({ section }: { section: (typeof serviceSections)[0] }) {
   const Icon = getIcon(section.icon);
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 20 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, margin: "-40px" }}
-      transition={{ duration: 0.4 }}
+    <div
       className="group relative overflow-hidden rounded-xl border border-border/60 bg-card p-5 transition-all hover:-translate-y-1 hover:border-primary/50 hover:shadow-xl sm:p-6"
+      {...reveal({ y: 20 })}
     >
       <div className="flex flex-col items-center gap-4 text-center sm:flex-row sm:items-start sm:text-left">
         <span className="inline-flex size-11 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary transition-all group-hover:bg-primary group-hover:text-primary-foreground">
@@ -134,7 +131,7 @@ function ServiceCard({ section }: { section: (typeof serviceSections)[0] }) {
           </ul>
         </div>
       </div>
-    </motion.div>
+    </div>
   );
 }
 
@@ -142,13 +139,6 @@ function ServiceCard({ section }: { section: (typeof serviceSections)[0] }) {
 // MAIN PAGE
 // ═══════════════════════════════════════════════════════════════════
 export function ServicesView() {
-  const heroRef = useRef<HTMLElement>(null);
-  const { scrollYProgress } = useScroll({
-    target: heroRef,
-    offset: ["start start", "end start"],
-  });
-  const opacity = useTransform(scrollYProgress, [0, 0.3], [1, 0.7]);
-
   const slaIcons: LucideIcon[] = [Clock, LifeBuoy, Wrench, CheckCircle2];
   const [activeSection, setActiveSection] = useState("sla");
 
@@ -197,10 +187,7 @@ export function ServicesView() {
       </nav>
 
       {/* ═══ 1. HERO (compact top) ═══ */}
-      <section
-        ref={heroRef}
-        className="relative overflow-hidden bg-gradient-to-br from-hero via-hero/95 to-hero/80 py-9 sm:py-12 lg:py-14"
-      >
+      <section className="relative overflow-hidden bg-gradient-to-br from-hero via-hero/95 to-hero/80 py-9 sm:py-12 lg:py-14">
         <div className="grid-pattern absolute inset-0 opacity-20" aria-hidden="true" />
         <div
           className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,_var(--primary)_0%,_transparent_70%)] opacity-10"
@@ -208,9 +195,9 @@ export function ServicesView() {
         />
         <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="grid items-center gap-10 lg:grid-cols-2 lg:gap-12">
-            <motion.div
-              style={{ opacity }}
-              className="space-y-5 text-center sm:space-y-6 lg:text-left"
+            <div
+              style={{ "--fade-to": 0.7 } as React.CSSProperties}
+              className="space-y-5 text-center sm:space-y-6 lg:text-left hero-fade"
             >
               <Badge className="border-primary/30 bg-primary/20 text-[10px] font-semibold uppercase tracking-widest text-primary sm:text-xs">
                 Enterprise IT Services
@@ -253,26 +240,25 @@ export function ServicesView() {
                   View SLA
                 </Button>
               </div>
-            </motion.div>
+            </div>
 
             {/* Right — service preview tiles */}
             <div className="grid grid-cols-2 gap-3">
               {serviceSections.slice(0, 4).map((section) => {
                 const Icon = getIcon(section.icon);
                 return (
-                  <motion.div
+                  <div
                     key={section.id}
-                    whileHover={{ scale: 1.03 }}
-                    className="rounded-xl border border-hero-border/60 bg-hero-foreground/5 p-3 backdrop-blur-sm transition-all hover:bg-hero-foreground/10 sm:p-4"
+                    className="rounded-xl border border-hero-border/60 bg-hero-foreground/5 p-3 backdrop-blur-sm transition-all hover:bg-hero-foreground/10 sm:p-4 transition-transform duration-300 hover:scale-[1.03]"
                   >
                     <Icon className="size-5 text-hero-accent sm:size-6" aria-hidden="true" />
-                    <h3 className="mt-1.5 text-xs font-semibold text-hero-foreground sm:text-sm">
+                    <h2 className="mt-1.5 text-xs font-semibold text-hero-foreground sm:text-sm">
                       {section.title.split(" ").slice(0, 2).join(" ")}
-                    </h3>
+                    </h2>
                     <p className="mt-0.5 line-clamp-2 text-[10px] text-hero-muted sm:text-xs">
                       {section.summary}
                     </p>
-                  </motion.div>
+                  </div>
                 );
               })}
             </div>
@@ -301,13 +287,7 @@ export function ServicesView() {
           {slaParameters.map((parameter, index) => {
             const Icon = slaIcons[index % slaIcons.length]!;
             return (
-              <motion.div
-                key={parameter.label}
-                initial={{ opacity: 0, y: 18 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, margin: "-60px" }}
-                transition={{ duration: 0.4, delay: index * 0.06 }}
-              >
+              <div key={parameter.label} {...reveal({ y: 18, delay: index * 0.06 })}>
                 <Card className="glass-card h-full border border-border/60 shadow-sm transition-all hover:shadow-lg">
                   <CardHeader>
                     <Icon className="size-6 text-primary" aria-hidden="true" />
@@ -317,7 +297,7 @@ export function ServicesView() {
                     {parameter.value}
                   </CardContent>
                 </Card>
-              </motion.div>
+              </div>
             );
           })}
         </div>
@@ -325,13 +305,7 @@ export function ServicesView() {
         {/* SLA Models */}
         <div className="mt-10 grid gap-6 sm:mt-12 lg:grid-cols-2">
           {slaModels.map((model, idx) => (
-            <motion.div
-              key={model.title}
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.4, delay: idx * 0.1 }}
-            >
+            <div key={model.title} {...reveal({ y: 20, delay: idx * 0.1 })}>
               <Card className="h-full border border-border/60 shadow-sm transition-all hover:shadow-lg">
                 <CardHeader>
                   <Badge className="w-fit border-primary/20 bg-primary/10 text-primary hover:bg-primary/20">
@@ -353,7 +327,7 @@ export function ServicesView() {
                   </ul>
                 </CardContent>
               </Card>
-            </motion.div>
+            </div>
           ))}
         </div>
 
@@ -364,17 +338,14 @@ export function ServicesView() {
           </h3>
           <ul className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {slaDeliverables.map((deliverable) => (
-              <motion.li
+              <li
                 key={deliverable}
-                initial={{ opacity: 0, scale: 0.95 }}
-                whileInView={{ opacity: 1, scale: 1 }}
-                viewport={{ once: true }}
-                transition={{ duration: 0.3 }}
                 className="flex items-center gap-2 rounded-xl border border-border bg-card px-4 py-3 text-sm font-medium shadow-sm transition-all hover:shadow-md"
+                {...reveal({ scale: 0.95 })}
               >
                 <CheckCircle2 className="size-4 shrink-0 text-primary" aria-hidden="true" />
                 {deliverable}
-              </motion.li>
+              </li>
             ))}
           </ul>
         </div>
@@ -436,13 +407,7 @@ export function ServicesView() {
           {services.map((service, idx) => {
             const Icon = getIcon(service.icon);
             return (
-              <motion.div
-                key={service.slug}
-                initial={{ opacity: 0, y: 16 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ duration: 0.35, delay: idx * 0.04 }}
-              >
+              <div key={service.slug} {...reveal({ y: 16, delay: idx * 0.04 })}>
                 <Link
                   href={service.path}
                   className="group flex h-full flex-col rounded-xl border border-border bg-card p-6 shadow-sm transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-lg"
@@ -464,7 +429,7 @@ export function ServicesView() {
                     />
                   </span>
                 </Link>
-              </motion.div>
+              </div>
             );
           })}
         </div>
@@ -490,17 +455,14 @@ export function ServicesView() {
 
           <ul className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {technologyPortfolio.map((item, idx) => (
-              <motion.li
+              <li
                 key={item}
-                initial={{ opacity: 0, y: 10 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ duration: 0.3, delay: idx * 0.02 }}
                 className="flex items-center gap-2 rounded-lg border border-border bg-card px-4 py-3 text-sm font-medium shadow-sm transition-all hover:shadow-md"
+                {...reveal({ y: 10, delay: idx * 0.02 })}
               >
                 <CheckCircle2 className="size-3.5 shrink-0 text-primary" aria-hidden="true" />
                 {item}
-              </motion.li>
+              </li>
             ))}
           </ul>
         </div>
@@ -527,12 +489,9 @@ export function ServicesView() {
         {/* ─── Two Premium Cards ─── */}
         <div className="mt-8 grid gap-6 sm:mt-10 lg:grid-cols-2 lg:gap-8">
           {/* Card 1 — Managed Services */}
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.45 }}
+          <div
             className="group relative overflow-hidden rounded-2xl border border-border bg-card shadow-sm transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-xl"
+            {...reveal({ y: 20 })}
           >
             {/* Top gradient accent bar */}
             <div
@@ -580,15 +539,12 @@ export function ServicesView() {
                 ))}
               </ul>
             </div>
-          </motion.div>
+          </div>
 
           {/* Card 2 — Consultancy */}
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.45, delay: 0.1 }}
+          <div
             className="group relative overflow-hidden rounded-2xl border border-border bg-card shadow-sm transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-xl"
+            {...reveal({ y: 20, delay: 0.1 })}
           >
             <div
               className="h-1 w-full bg-gradient-to-r from-primary via-primary/60 to-primary/10"
@@ -632,16 +588,13 @@ export function ServicesView() {
                 ))}
               </ul>
             </div>
-          </motion.div>
+          </div>
         </div>
 
         {/* ─── Disaster Recovery — premium band ─── */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.45, delay: 0.15 }}
+        <div
           className="relative mt-6 overflow-hidden rounded-2xl border border-border bg-gradient-to-br from-card via-card to-primary/5 p-6 shadow-sm sm:mt-8 sm:p-8"
+          {...reveal({ y: 20, delay: 0.15 })}
         >
           <div
             className="pointer-events-none absolute -top-24 -right-24 h-56 w-56 rounded-full bg-primary/8 blur-3xl"
@@ -668,23 +621,20 @@ export function ServicesView() {
             {/* Items grid */}
             <ul className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {disasterRecovery.map((item, idx) => (
-                <motion.li
+                <li
                   key={item}
-                  initial={{ opacity: 0, y: 10 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true }}
-                  transition={{ duration: 0.3, delay: idx * 0.05 }}
                   className="group/dr flex items-start gap-3 rounded-xl border border-border/70 bg-background/50 p-3.5 backdrop-blur-sm transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:bg-primary/5 hover:shadow-md sm:p-4"
+                  {...reveal({ y: 10, delay: idx * 0.05 })}
                 >
                   <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary transition-all group-hover/dr:bg-primary group-hover/dr:text-primary-foreground">
                     <ShieldCheck className="size-4" aria-hidden="true" />
                   </span>
                   <span className="text-sm font-medium leading-snug">{item}</span>
-                </motion.li>
+                </li>
               ))}
             </ul>
           </div>
-        </motion.div>
+        </div>
       </section>
 
       {/* ═══ 7. PARTNERS (with logos) ═══ */}
@@ -766,20 +716,17 @@ export function ServicesView() {
               desc: "Deep alignment with Microsoft, Red Hat, HPE, Dell, Cisco and Fujitsu technologies.",
             },
           ].map((item, idx) => (
-            <motion.div
+            <div
               key={item.title}
-              initial={{ opacity: 0, y: 14 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.3, delay: idx * 0.05 }}
               className="rounded-xl border border-border bg-card p-6 text-center shadow-sm transition-all hover:border-primary/30 hover:shadow-lg"
+              {...reveal({ y: 14, delay: idx * 0.05 })}
             >
               <span className="inline-flex size-12 items-center justify-center rounded-full bg-primary/10 text-primary">
                 <item.icon className="size-6" aria-hidden="true" />
               </span>
               <h3 className="mt-3 font-display text-base font-semibold sm:text-lg">{item.title}</h3>
               <p className="mt-1.5 text-xs text-muted-foreground sm:text-sm">{item.desc}</p>
-            </motion.div>
+            </div>
           ))}
         </div>
       </section>
@@ -801,13 +748,10 @@ export function ServicesView() {
 
           <div className="mt-8 space-y-3">
             {servicesFaqs.map((faq, index) => (
-              <motion.details
+              <details
                 key={faq.question}
-                initial={{ opacity: 0, y: 10 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ duration: 0.3, delay: index * 0.04 }}
                 className="group rounded-xl border border-border bg-card shadow-sm transition-all hover:border-primary/30 hover:shadow-md [&_summary::-webkit-details-marker]:hidden"
+                {...reveal({ y: 10, delay: index * 0.04 })}
               >
                 <summary className="flex cursor-pointer items-start justify-between gap-3 p-4 sm:p-5">
                   <h3 className="text-left text-sm font-semibold sm:text-base">{faq.question}</h3>
@@ -831,7 +775,7 @@ export function ServicesView() {
                 <div className="border-t border-border/60 px-4 pb-4 pt-3 text-sm text-muted-foreground sm:px-5 sm:pb-5">
                   {faq.answer}
                 </div>
-              </motion.details>
+              </details>
             ))}
           </div>
         </div>

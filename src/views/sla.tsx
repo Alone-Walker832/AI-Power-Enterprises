@@ -1,10 +1,7 @@
-"use client";
-
+import { reveal } from "@/lib/reveal";
 import Link from "next/link";
 import Image from "next/image";
 import hpePartnership from "@/assets/partners/hpe-partnership.jpeg";
-import { motion, useScroll, useTransform } from "motion/react";
-import { useRef } from "react";
 import { type LucideIcon } from "lucide-react";
 import {
   CheckCircle2,
@@ -67,12 +64,9 @@ function StatCard({
   icon: LucideIcon;
 }) {
   return (
-    <motion.div
-      initial={{ opacity: 0, scale: 0.94 }}
-      whileInView={{ opacity: 1, scale: 1 }}
-      viewport={{ once: true }}
-      transition={{ duration: 0.45 }}
+    <div
       className="flex flex-col items-center rounded-2xl border border-hero-border bg-hero-foreground/5 p-4 backdrop-blur-sm sm:p-6"
+      {...reveal({ scale: 0.94 })}
     >
       <Icon className="size-6 text-hero-accent sm:size-8" aria-hidden="true" />
       <p className="mt-2 font-display text-lg font-bold text-hero-foreground sm:mt-3 sm:text-2xl lg:text-3xl">
@@ -81,7 +75,7 @@ function StatCard({
       <p className="mt-1 text-center text-[10px] font-medium uppercase tracking-wider text-hero-muted sm:text-xs">
         {label}
       </p>
-    </motion.div>
+    </div>
   );
 }
 
@@ -224,13 +218,6 @@ const comparisonRows = [
 // MAIN PAGE
 // ═══════════════════════════════════════════════════════════════════
 export function SlaView() {
-  const heroRef = useRef<HTMLElement>(null);
-  const { scrollYProgress } = useScroll({
-    target: heroRef,
-    offset: ["start start", "end start"],
-  });
-  const opacity = useTransform(scrollYProgress, [0, 0.3], [1, 0.6]);
-
   const slaIcons: LucideIcon[] = [Clock, LifeBuoy, Wrench, CheckCircle2];
 
   const relatedServices = services.filter((s) => s.slug !== "sla").slice(0, 3);
@@ -238,10 +225,7 @@ export function SlaView() {
   return (
     <>
       {/* ═══ HERO ═══ */}
-      <section
-        ref={heroRef}
-        className="relative overflow-hidden bg-gradient-to-br from-hero via-hero/95 to-hero/80 py-14 sm:py-16 lg:py-9"
-      >
+      <section className="relative overflow-hidden bg-gradient-to-br from-hero via-hero/95 to-hero/80 py-14 sm:py-16 lg:py-9">
         <div className="grid-pattern absolute inset-0 opacity-25" aria-hidden="true" />
         <div
           className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_var(--primary)_0%,_transparent_60%)] opacity-10"
@@ -250,7 +234,7 @@ export function SlaView() {
 
         <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="grid items-center gap-10 lg:grid-cols-2 lg:gap-12">
-            <motion.div style={{ opacity }} className="space-y-5 sm:space-y-6">
+            <div className="space-y-5 sm:space-y-6 hero-fade">
               <Badge className="border-primary/30 bg-primary/20 text-[10px] font-semibold uppercase tracking-widest text-primary sm:text-xs">
                 <Headset className="mr-1.5 size-3.5" aria-hidden="true" />
                 SLA Managed Support
@@ -292,7 +276,7 @@ export function SlaView() {
                   <Link href="/services">All Services</Link>
                 </Button>
               </div>
-            </motion.div>
+            </div>
 
             <div className="grid grid-cols-2 gap-3 sm:gap-4">
               {[
@@ -339,13 +323,7 @@ export function SlaView() {
           {slaParameters.map((parameter, index) => {
             const Icon = slaIcons[index % slaIcons.length];
             return (
-              <motion.div
-                key={parameter.label}
-                initial={{ opacity: 0, y: 18 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, margin: "-60px" }}
-                transition={{ duration: 0.4, delay: index * 0.06 }}
-              >
+              <div key={parameter.label} {...reveal({ y: 18, delay: index * 0.06 })}>
                 <Card className="glass-card h-full border border-border/60 shadow-sm transition-all hover:shadow-lg">
                   <CardHeader>
                     {Icon && <Icon className="size-6 text-primary" aria-hidden="true" />}
@@ -355,7 +333,7 @@ export function SlaView() {
                     {parameter.value}
                   </CardContent>
                 </Card>
-              </motion.div>
+              </div>
             );
           })}
         </div>
@@ -363,13 +341,7 @@ export function SlaView() {
         {/* SLA Models */}
         <div className="mt-12 grid gap-6 sm:mt-16 lg:grid-cols-2">
           {slaModels.map((model, idx) => (
-            <motion.div
-              key={model.title}
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.4, delay: idx * 0.1 }}
-            >
+            <div key={model.title} {...reveal({ y: 20, delay: idx * 0.1 })}>
               <Card className="h-full overflow-hidden border border-border/60 shadow-sm transition-all hover:shadow-xl">
                 <CardHeader className="relative">
                   <div
@@ -395,7 +367,7 @@ export function SlaView() {
                   </ul>
                 </CardContent>
               </Card>
-            </motion.div>
+            </div>
           ))}
         </div>
       </section>
@@ -510,13 +482,10 @@ export function SlaView() {
 
         <div className="mt-8 grid gap-4 sm:mt-10 sm:grid-cols-2 lg:grid-cols-3">
           {slaSteps.map((step, index) => (
-            <motion.div
+            <div
               key={step.label}
-              initial={{ opacity: 0, y: 14 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.3, delay: index * 0.05 }}
               className="flex items-start gap-3 rounded-xl border border-border bg-card p-4 shadow-sm transition-all hover:shadow-md"
+              {...reveal({ y: 14, delay: index * 0.05 })}
             >
               <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
                 <step.icon className="size-4" aria-hidden="true" />
@@ -525,7 +494,7 @@ export function SlaView() {
                 <h3 className="text-sm font-semibold">{step.label}</h3>
                 <p className="mt-0.5 text-xs text-muted-foreground">{step.desc}</p>
               </div>
-            </motion.div>
+            </div>
           ))}
         </div>
       </section>
@@ -547,20 +516,17 @@ export function SlaView() {
 
           <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {slaCommitment.map((item, index) => (
-              <motion.div
+              <div
                 key={item.title}
-                initial={{ opacity: 0, y: 14 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ duration: 0.3, delay: index * 0.05 }}
                 className="rounded-xl border border-border bg-card p-5 shadow-sm transition-all hover:border-primary/30 hover:shadow-lg"
+                {...reveal({ y: 14, delay: index * 0.05 })}
               >
                 <span className="inline-flex size-10 items-center justify-center rounded-lg bg-primary/10 text-primary">
                   <item.icon className="size-5" aria-hidden="true" />
                 </span>
                 <h3 className="mt-3 font-display text-base font-semibold">{item.title}</h3>
                 <p className="mt-1.5 text-sm text-muted-foreground">{item.desc}</p>
-              </motion.div>
+              </div>
             ))}
           </div>
         </div>
@@ -582,20 +548,17 @@ export function SlaView() {
 
         <ul className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {slaDeliverables.map((deliverable) => (
-            <motion.li
+            <li
               key={deliverable}
-              initial={{ opacity: 0, scale: 0.95 }}
-              whileInView={{ opacity: 1, scale: 1 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.3 }}
               className="group flex items-center gap-3 rounded-xl border border-border bg-card px-4 py-3 shadow-sm transition-all hover:border-primary/30 hover:shadow-md"
+              {...reveal({ scale: 0.95 })}
             >
               <CheckCircle2
                 className="size-4 shrink-0 text-primary transition-transform group-hover:scale-110"
                 aria-hidden="true"
               />
               <span className="text-sm font-medium">{deliverable}</span>
-            </motion.li>
+            </li>
           ))}
         </ul>
       </section>
@@ -617,20 +580,17 @@ export function SlaView() {
 
           <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
             {industries.map((industry, index) => (
-              <motion.div
+              <div
                 key={industry.title}
-                initial={{ opacity: 0, y: 14 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ duration: 0.3, delay: index * 0.05 }}
                 className="rounded-xl border border-border bg-card p-6 text-center shadow-sm transition-all hover:border-primary/30 hover:shadow-lg"
+                {...reveal({ y: 14, delay: index * 0.05 })}
               >
                 <span className="inline-flex size-12 items-center justify-center rounded-full bg-primary/10 text-primary">
                   <industry.icon className="size-6" aria-hidden="true" />
                 </span>
                 <h3 className="mt-3 font-display text-base font-semibold">{industry.title}</h3>
                 <p className="mt-1.5 text-xs text-muted-foreground sm:text-sm">{industry.desc}</p>
-              </motion.div>
+              </div>
             ))}
           </div>
         </div>
@@ -653,20 +613,17 @@ export function SlaView() {
 
         <div className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {offices.map((office, index) => (
-            <motion.div
+            <div
               key={office.city}
-              initial={{ opacity: 0, y: 12 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.3, delay: index * 0.04 }}
               className="flex items-start gap-3 rounded-xl border border-border bg-card p-4 shadow-sm"
+              {...reveal({ y: 12, delay: index * 0.04 })}
             >
               <MapPin className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" />
               <div className="min-w-0">
                 <p className="text-sm font-semibold">{office.city}</p>
                 <p className="text-xs text-muted-foreground">{office.role}</p>
               </div>
-            </motion.div>
+            </div>
           ))}
         </div>
       </section>
@@ -775,20 +732,17 @@ export function SlaView() {
               desc: "Proactive maintenance and spare parts availability minimise downtime and business impact.",
             },
           ].map((item) => (
-            <motion.div
+            <div
               key={item.title}
-              initial={{ opacity: 0, y: 14 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.3 }}
               className="rounded-xl border border-border bg-card p-6 text-center shadow-sm transition-all hover:shadow-lg"
+              {...reveal({ y: 14 })}
             >
               <span className="inline-flex size-12 items-center justify-center rounded-full bg-primary/10 text-primary">
                 <item.icon className="size-6" aria-hidden="true" />
               </span>
               <h3 className="mt-3 font-display text-lg font-semibold">{item.title}</h3>
               <p className="mt-1 text-sm text-muted-foreground">{item.desc}</p>
-            </motion.div>
+            </div>
           ))}
         </div>
       </section>
@@ -810,13 +764,10 @@ export function SlaView() {
 
           <div className="mt-8 space-y-3">
             {slaFaqs.map((faq, index) => (
-              <motion.details
+              <details
                 key={faq.question}
-                initial={{ opacity: 0, y: 10 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ duration: 0.3, delay: index * 0.04 }}
                 className="group rounded-xl border border-border bg-card shadow-sm transition-all hover:border-primary/30 hover:shadow-md [&_summary::-webkit-details-marker]:hidden"
+                {...reveal({ y: 10, delay: index * 0.04 })}
               >
                 <summary className="flex cursor-pointer items-start justify-between gap-3 p-4 sm:p-5">
                   <h3 className="text-left text-sm font-semibold sm:text-base">{faq.question}</h3>
@@ -828,7 +779,7 @@ export function SlaView() {
                 <div className="border-t border-border/60 px-4 pb-4 pt-3 text-sm text-muted-foreground sm:px-5 sm:pb-5">
                   {faq.answer}
                 </div>
-              </motion.details>
+              </details>
             ))}
           </div>
         </div>

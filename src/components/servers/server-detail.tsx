@@ -3,7 +3,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { type ElementType } from "react";
-import { motion } from "motion/react";
+import { reveal } from "@/lib/reveal";
 import {
   Server,
   ArrowLeft,
@@ -99,7 +99,9 @@ export function ServerDetail({
 }) {
   const isHpe = server.brand === "hpe";
   const logo = isHpe ? partnerHp : partnerDell;
-  const brandAccent = isHpe ? "text-[#01A982]" : "text-[#007DB8]";
+  const brandAccent = isHpe
+    ? "text-[#00755A] dark:text-[#01A982]"
+    : "text-[#006A9C] dark:text-[#3AA8E0]";
   const brandBg = isHpe
     ? "bg-[#01A982]/10 border-[#01A982]/20"
     : "bg-[#007DB8]/10 border-[#007DB8]/20";
@@ -194,12 +196,7 @@ export function ServerDetail({
                 <ServerGallery images={server.gallery} />
               </div>
             ) : (
-              <motion.div
-                initial={{ opacity: 0, scale: 0.95 }}
-                animate={{ opacity: 1, scale: 1 }}
-                transition={{ duration: 0.5 }}
-                className="hidden lg:flex flex-col items-center justify-center"
-              >
+              <div className="animate-in fade-in zoom-in-95 duration-500 hidden lg:flex flex-col items-center justify-center">
                 {/* Server front panel illustration */}
                 <div className="w-full max-w-sm rounded-2xl border border-hero-border bg-hero-foreground/5 p-6 backdrop-blur-sm">
                   <div className="mb-4 flex items-center justify-between">
@@ -246,7 +243,7 @@ export function ServerDetail({
                     </p>
                   </div>
                 </div>
-              </motion.div>
+              </div>
             )}
           </div>
         </div>
@@ -332,17 +329,14 @@ export function ServerDetail({
               </div>
               <div className="grid gap-3 sm:grid-cols-2">
                 {server.highlights.map((h) => (
-                  <motion.div
+                  <div
                     key={h}
-                    initial={{ opacity: 0, x: -10 }}
-                    whileInView={{ opacity: 1, x: 0 }}
-                    viewport={{ once: true }}
-                    transition={{ duration: 0.3 }}
+                    {...reveal({ x: -10 })}
                     className="flex items-start gap-2.5 rounded-xl border border-border bg-card p-3.5 shadow-sm"
                   >
                     <CheckCircle2 className="size-4 shrink-0 text-primary mt-0.5" />
                     <span className="text-sm text-foreground">{h}</span>
-                  </motion.div>
+                  </div>
                 ))}
               </div>
             </section>

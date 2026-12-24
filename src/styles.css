@@ -71,7 +71,7 @@
   --card-foreground: oklch(0.19 0.05 260);
   --popover: oklch(1 0 0);
   --popover-foreground: oklch(0.19 0.05 260);
-  --primary: oklch(0.55 0.19 254);
+  --primary: oklch(0.515 0.185 254);
   --primary-foreground: oklch(0.99 0.005 250);
   --secondary: oklch(0.95 0.015 250);
   --secondary-foreground: oklch(0.25 0.06 260);
@@ -83,7 +83,7 @@
   --destructive-foreground: oklch(0.99 0.003 250);
   --border: oklch(0.9 0.015 252);
   --input: oklch(0.9 0.015 252);
-  --ring: oklch(0.55 0.19 254);
+  --ring: oklch(0.515 0.185 254);
   --navy: oklch(0.28 0.09 262);
   --electric: oklch(0.68 0.18 240);
   --electric-soft: oklch(0.8 0.12 235);
@@ -98,19 +98,19 @@
   --gradient-text: linear-gradient(100deg, var(--navy), var(--electric));
   --shadow-glow: 0 0 40px -8px color-mix(in oklab, var(--electric) 45%, transparent);
   --shadow-elevated: 0 24px 60px -30px color-mix(in oklab, var(--navy) 60%, transparent);
-  --chart-1: oklch(0.55 0.19 254);
+  --chart-1: oklch(0.515 0.185 254);
   --chart-2: oklch(0.68 0.18 240);
   --chart-3: oklch(0.28 0.09 262);
   --chart-4: oklch(0.75 0.13 210);
   --chart-5: oklch(0.62 0.15 285);
   --sidebar: oklch(0.99 0.005 250);
   --sidebar-foreground: oklch(0.19 0.05 260);
-  --sidebar-primary: oklch(0.55 0.19 254);
+  --sidebar-primary: oklch(0.515 0.185 254);
   --sidebar-primary-foreground: oklch(0.99 0.005 250);
   --sidebar-accent: oklch(0.95 0.015 250);
   --sidebar-accent-foreground: oklch(0.25 0.06 260);
   --sidebar-border: oklch(0.9 0.015 252);
-  --sidebar-ring: oklch(0.55 0.19 254);
+  --sidebar-ring: oklch(0.515 0.185 254);
 }
 
 .dark {
@@ -301,7 +301,7 @@
   --gradient-hero-deep:
     radial-gradient(
       1000px 600px at 15% 10%,
-      color-mix(in oklab, oklch(0.55 0.19 254) 16%, transparent),
+      color-mix(in oklab, oklch(0.515 0.185 254) 16%, transparent),
       transparent 62%
     ),
     radial-gradient(
@@ -320,7 +320,7 @@
   --gradient-hero-deep:
     radial-gradient(
       1000px 600px at 15% 10%,
-      color-mix(in oklab, oklch(0.55 0.19 254) 45%, transparent),
+      color-mix(in oklab, oklch(0.515 0.185 254) 45%, transparent),
       transparent 60%
     ),
     radial-gradient(
@@ -661,4 +661,90 @@
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
+}
+
+/* Motion: CSS only, so pages need no animation library. */
+[data-reveal][data-state="hidden"] {
+  opacity: 0;
+}
+[data-reveal][data-state="shown"] {
+  animation: reveal 0.45s ease-out var(--rd, 0s) backwards;
+}
+@keyframes reveal {
+  from {
+    opacity: 0;
+    transform: translate(var(--rx, 0px), var(--ry, 0px)) scale(var(--rs, 1));
+  }
+}
+
+/* Hero scroll effects. Browsers without scroll-driven animations show a still hero. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .hero-fade,
+    .hero-parallax,
+    .hero-shrink {
+      animation-duration: auto;
+      animation-timing-function: linear;
+      animation-fill-mode: both;
+      animation-timeline: view();
+    }
+    .hero-fade {
+      animation-name: hero-fade;
+      animation-range: exit 0% exit 30%;
+    }
+    .hero-parallax {
+      animation-name: hero-parallax;
+      animation-range: exit 0% exit 100%;
+    }
+    .hero-shrink {
+      animation-name: hero-shrink;
+      animation-range: exit 0% exit 100%;
+    }
+  }
+}
+@keyframes hero-fade {
+  to {
+    opacity: var(--fade-to, 0.6);
+  }
+}
+@keyframes hero-parallax {
+  40% {
+    opacity: 0.8;
+  }
+  to {
+    translate: 0 -60px;
+    opacity: 0.8;
+  }
+}
+@keyframes hero-shrink {
+  to {
+    scale: 0.95;
+  }
+}
+
+.particle {
+  animation: particle var(--duration) ease-in-out var(--delay) infinite;
+}
+@keyframes particle {
+  50% {
+    translate: 10px -30px;
+    opacity: calc(var(--opacity) * 1.5);
+  }
+}
+.float-up {
+  animation: float 3s ease-in-out infinite;
+  --float: -8px;
+}
+.float-down {
+  animation: float 3.5s ease-in-out infinite;
+  --float: 8px;
+}
+.bob {
+  animation: float 1.6s ease-in-out infinite;
+  --float: 6px;
+}
+@keyframes float {
+  50% {
+    translate: 0 var(--float);
+  }
 }

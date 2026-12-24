@@ -1,8 +1,5 @@
-"use client";
-
+import { reveal } from "@/lib/reveal";
 import Link from "next/link";
-import { motion, useScroll, useTransform } from "motion/react";
-import { useRef } from "react";
 import {
   Camera,
   Cctv,
@@ -161,22 +158,12 @@ const cctvPartners = [
 // MAIN PAGE
 // ═══════════════════════════════════════════════════════════════════
 export function CctvView() {
-  const heroRef = useRef<HTMLElement>(null);
-  const { scrollYProgress } = useScroll({
-    target: heroRef,
-    offset: ["start start", "end start"],
-  });
-  const opacity = useTransform(scrollYProgress, [0, 0.3], [1, 0.6]);
-
   const relatedServices = services.filter((s) => s.slug !== "cctv").slice(0, 3);
 
   return (
     <>
       {/* ═══ HERO (compact top) ═══ */}
-      <section
-        ref={heroRef}
-        className="relative overflow-hidden bg-gradient-to-br from-hero via-hero/95 to-hero/80 py-9 sm:py-12 lg:py-7"
-      >
+      <section className="relative overflow-hidden bg-gradient-to-br from-hero via-hero/95 to-hero/80 py-9 sm:py-12 lg:py-7">
         <div className="grid-pattern absolute inset-0 opacity-25" aria-hidden="true" />
         <div
           className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,_var(--primary)_0%,_transparent_60%)] opacity-10"
@@ -185,10 +172,7 @@ export function CctvView() {
 
         <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="grid items-center gap-10 lg:grid-cols-2 lg:gap-12">
-            <motion.div
-              style={{ opacity }}
-              className="space-y-5 text-center sm:space-y-6 lg:text-left"
-            >
+            <div className="space-y-5 text-center sm:space-y-6 lg:text-left hero-fade">
               <Badge className="border-primary/30 bg-primary/20 text-[10px] font-semibold uppercase tracking-widest text-primary sm:text-xs">
                 <Cctv className="mr-1.5 size-3.5" aria-hidden="true" />
                 CCTV & Surveillance
@@ -232,7 +216,7 @@ export function CctvView() {
                   <Link href="/sla">SLA Support Details</Link>
                 </Button>
               </div>
-            </motion.div>
+            </div>
 
             {/* Right — Stats grid */}
             <div className="grid grid-cols-2 gap-3 sm:gap-4">
@@ -250,13 +234,10 @@ export function CctvView() {
                 { value: "3 offices", label: "Nationwide install", icon: MapPin },
                 { value: "30 min", label: "SLA response", icon: Clock },
               ].map((stat) => (
-                <motion.div
+                <div
                   key={stat.label}
-                  initial={{ opacity: 0, scale: 0.94 }}
-                  whileInView={{ opacity: 1, scale: 1 }}
-                  viewport={{ once: true }}
-                  transition={{ duration: 0.45 }}
                   className="flex flex-col items-center rounded-2xl border border-hero-border bg-hero-foreground/5 p-4 backdrop-blur-sm sm:p-6"
+                  {...reveal({ scale: 0.94 })}
                 >
                   <stat.icon className="size-6 text-hero-accent sm:size-8" aria-hidden="true" />
                   <p className="mt-2 text-center font-display text-base font-bold text-hero-foreground sm:mt-3 sm:text-xl lg:text-2xl">
@@ -265,7 +246,7 @@ export function CctvView() {
                   <p className="mt-1 text-center text-[10px] font-medium uppercase tracking-wider text-hero-muted sm:text-xs">
                     {stat.label}
                   </p>
-                </motion.div>
+                </div>
               ))}
             </div>
           </div>
@@ -298,13 +279,7 @@ export function CctvView() {
 
         <div className="mt-8 grid gap-5 sm:mt-10 sm:grid-cols-2 lg:grid-cols-3">
           {capabilities.map((item, index) => (
-            <motion.div
-              key={item.title}
-              initial={{ opacity: 0, y: 18 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, margin: "-60px" }}
-              transition={{ duration: 0.4, delay: index * 0.05 }}
-            >
+            <div key={item.title} {...reveal({ y: 18, delay: index * 0.05 })}>
               <Card className="glass-card h-full border border-border/60 shadow-sm transition-all hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-lg">
                 <CardHeader>
                   <span className="inline-flex size-11 items-center justify-center rounded-lg bg-primary/10 text-primary">
@@ -316,7 +291,7 @@ export function CctvView() {
                   {item.description}
                 </CardContent>
               </Card>
-            </motion.div>
+            </div>
           ))}
         </div>
       </section>
@@ -338,20 +313,17 @@ export function CctvView() {
 
           <div className="mt-8 grid gap-4 sm:mt-10 sm:grid-cols-2 lg:grid-cols-4">
             {securityComponents.map((item, idx) => (
-              <motion.div
+              <div
                 key={item.title}
-                initial={{ opacity: 0, y: 14 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ duration: 0.3, delay: idx * 0.05 }}
                 className="rounded-xl border border-border bg-card p-5 shadow-sm transition-all hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-lg"
+                {...reveal({ y: 14, delay: idx * 0.05 })}
               >
                 <span className="inline-flex size-10 items-center justify-center rounded-lg bg-primary/10 text-primary">
                   <item.icon className="size-5" aria-hidden="true" />
                 </span>
                 <h3 className="mt-3 font-display text-base font-semibold">{item.title}</h3>
                 <p className="mt-1.5 text-sm text-muted-foreground">{item.desc}</p>
-              </motion.div>
+              </div>
             ))}
           </div>
         </div>
@@ -373,13 +345,10 @@ export function CctvView() {
 
         <div className="mt-8 grid gap-5 sm:mt-10 sm:grid-cols-2">
           {integrationItems.map((item, idx) => (
-            <motion.div
+            <div
               key={item.title}
-              initial={{ opacity: 0, y: 14 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.3, delay: idx * 0.05 }}
               className="flex items-start gap-4 rounded-xl border border-border bg-card p-5 shadow-sm transition-all hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-md"
+              {...reveal({ y: 14, delay: idx * 0.05 })}
             >
               <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
                 <item.icon className="size-5" aria-hidden="true" />
@@ -388,7 +357,7 @@ export function CctvView() {
                 <h3 className="font-display text-base font-semibold">{item.title}</h3>
                 <p className="mt-1 text-sm text-muted-foreground">{item.desc}</p>
               </div>
-            </motion.div>
+            </div>
           ))}
         </div>
       </section>
@@ -419,20 +388,17 @@ export function CctvView() {
               { icon: Headset, label: "Support Coverage", value: "24/7 × 365" },
               { icon: MapPin, label: "Onsite Reach", value: "3 offices" },
             ].map((item, idx) => (
-              <motion.div
+              <div
                 key={item.label}
-                initial={{ opacity: 0, scale: 0.95 }}
-                whileInView={{ opacity: 1, scale: 1 }}
-                viewport={{ once: true }}
-                transition={{ duration: 0.3, delay: idx * 0.05 }}
                 className="rounded-xl border border-border bg-card p-5 text-center shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md"
+                {...reveal({ scale: 0.95, delay: idx * 0.05 })}
               >
                 <item.icon className="mx-auto size-6 text-primary" aria-hidden="true" />
                 <p className="mt-2 font-display text-xl font-bold sm:text-2xl">{item.value}</p>
                 <p className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground sm:text-xs">
                   {item.label}
                 </p>
-              </motion.div>
+              </div>
             ))}
           </div>
 
@@ -464,20 +430,17 @@ export function CctvView() {
 
         <div className="mt-8 grid gap-5 sm:mt-10 sm:grid-cols-2 lg:grid-cols-3">
           {implementationSteps.map((item, idx) => (
-            <motion.div
+            <div
               key={item.step}
-              initial={{ opacity: 0, y: 14 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.3, delay: idx * 0.05 }}
               className="rounded-xl border border-border bg-card p-6 shadow-sm transition-all hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-lg"
+              {...reveal({ y: 14, delay: idx * 0.05 })}
             >
               <span className="inline-flex size-10 items-center justify-center rounded-full bg-primary/10 font-display text-sm font-bold text-primary">
                 {item.step}
               </span>
               <h3 className="mt-3 font-display text-base font-semibold sm:text-lg">{item.title}</h3>
               <p className="mt-1.5 text-sm text-muted-foreground">{item.text}</p>
-            </motion.div>
+            </div>
           ))}
         </div>
       </section>
@@ -499,13 +462,10 @@ export function CctvView() {
 
           <div className="mt-8 grid grid-cols-2 gap-4 sm:mt-10 sm:grid-cols-3 lg:grid-cols-4">
             {cctvPartners.map((partner, idx) => (
-              <motion.div
+              <div
                 key={partner.name}
-                initial={{ opacity: 0, y: 12 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ duration: 0.3, delay: idx * 0.05 }}
                 className="flex flex-col items-center justify-center gap-2 rounded-xl border border-border bg-card p-5 text-center shadow-sm transition-all hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-md"
+                {...reveal({ y: 12, delay: idx * 0.05 })}
               >
                 <span className="font-display text-base font-bold text-foreground sm:text-lg">
                   {partner.name}
@@ -513,7 +473,7 @@ export function CctvView() {
                 <span className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground sm:text-xs">
                   {partner.badge}
                 </span>
-              </motion.div>
+              </div>
             ))}
           </div>
         </div>
@@ -556,20 +516,17 @@ export function CctvView() {
               desc: "30-minute response, 4-hour part replacement, 24/7 × 365 — contractually guaranteed.",
             },
           ].map((item, idx) => (
-            <motion.div
+            <div
               key={item.title}
-              initial={{ opacity: 0, y: 14 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.3, delay: idx * 0.05 }}
               className="rounded-xl border border-border bg-card p-6 text-center shadow-sm transition-all hover:border-primary/30 hover:shadow-lg"
+              {...reveal({ y: 14, delay: idx * 0.05 })}
             >
               <span className="inline-flex size-12 items-center justify-center rounded-full bg-primary/10 text-primary">
                 <item.icon className="size-6" aria-hidden="true" />
               </span>
               <h3 className="mt-3 font-display text-base font-semibold sm:text-lg">{item.title}</h3>
               <p className="mt-1.5 text-xs text-muted-foreground sm:text-sm">{item.desc}</p>
-            </motion.div>
+            </div>
           ))}
         </div>
       </section>
@@ -591,13 +548,10 @@ export function CctvView() {
 
           <div className="mt-8 space-y-3">
             {cctvFaqs.map((faq, index) => (
-              <motion.details
+              <details
                 key={faq.question}
-                initial={{ opacity: 0, y: 10 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ duration: 0.3, delay: index * 0.04 }}
                 className="group rounded-xl border border-border bg-card shadow-sm transition-all hover:border-primary/30 hover:shadow-md [&_summary::-webkit-details-marker]:hidden"
+                {...reveal({ y: 10, delay: index * 0.04 })}
               >
                 <summary className="flex cursor-pointer items-start justify-between gap-3 p-4 sm:p-5">
                   <h3 className="text-left text-sm font-semibold sm:text-base">{faq.question}</h3>
@@ -621,7 +575,7 @@ export function CctvView() {
                 <div className="border-t border-border/60 px-4 pb-4 pt-3 text-sm text-muted-foreground sm:px-5 sm:pb-5">
                   {faq.answer}
                 </div>
-              </motion.details>
+              </details>
             ))}
           </div>
         </div>

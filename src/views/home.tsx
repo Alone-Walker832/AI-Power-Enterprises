@@ -1,10 +1,6 @@
-"use client";
-
 import Link from "next/link";
 import Image from "next/image";
-import { motion, useScroll, useTransform, useInView, AnimatePresence } from "motion/react";
 import hpePartnership from "@/assets/partners/hpe-partnership.jpeg";
-import { useRef, useState, useEffect } from "react";
 import {
   ArrowRight,
   ShieldCheck,
@@ -39,14 +35,10 @@ import {
   LifeBuoy,
   Lightbulb,
 } from "lucide-react";
+import { AnimatedCounter } from "@/components/home/animated-counter";
+import { HeroRotator, RotatingImage, RotatingWord } from "@/components/home/hero-rotator";
+import { reveal } from "@/lib/reveal";
 import { Button } from "@/components/ui/button";
-import heroImage from "@/assets/hero-datacenter.jpg";
-import slaImage from "@/assets/hero-sla.jpg";
-import serversImage from "@/assets/hero-servers.jpg";
-import storageImage from "@/assets/hero-storage.jpg";
-import networkingImage from "@/assets/hero-networking.jpg";
-import cctvImage from "@/assets/hero-cctv.jpg";
-import managedImage from "@/assets/hero-managed.jpg";
 import ciscoLogo from "@/assets/partners/cisco.jpeg";
 import dellLogo from "@/assets/partners/dell.jpeg";
 import hpLogo from "@/assets/partners/hp.jpeg";
@@ -54,95 +46,6 @@ import microsoftLogo from "@/assets/partners/microsoft.jpeg";
 import redhatLogo from "@/assets/partners/redhat.jpeg";
 import fujitsuLogo from "@/assets/partners/fujitsu.jpeg";
 import { pillars, partners, approachSteps, clients, company, metrics } from "@/data/companyData";
-
-// ─── Service Words (label + image) ──────────────────────────────
-const serviceWords = [
-  { label: "SLA Support", image: slaImage },
-  { label: "Servers", image: serversImage },
-  { label: "Storage", image: storageImage },
-  { label: "Networking", image: networkingImage },
-  { label: "CCTV", image: cctvImage },
-  { label: "Managed Services", image: managedImage },
-];
-
-// ─── Animated Counter ────────────────────────────────────────────
-const MotionImage = motion.create(Image);
-
-const AnimatedCounter = ({ value, label }: { value: string; label: string }) => {
-  const ref = useRef<HTMLDivElement>(null);
-  const inView = useInView(ref, { once: true, margin: "-40px" });
-  // Only plain figures ("100+", "8", "30 Mins") animate. Anything else, such as
-  // "24/7 × 365", is shown exactly as written.
-  const [, digits, suffix] = value.match(/^(\d+)(\D*)$/) ?? [];
-  const [count, setCount] = useState<number | null>(null);
-
-  useEffect(() => {
-    if (!inView || !digits) return;
-    const target = Number(digits);
-    const duration = 1500;
-    const startTime = performance.now();
-    let frame = requestAnimationFrame(function update(time: number) {
-      const progress = Math.min(Math.max((time - startTime) / duration, 0), 1);
-      setCount(Math.floor(progress * target));
-      if (progress < 1) frame = requestAnimationFrame(update);
-    });
-    return () => cancelAnimationFrame(frame);
-  }, [inView, digits]);
-
-  return (
-    <div ref={ref} className="text-center">
-      <p className="font-display text-2xl font-bold text-primary lg:text-3xl transition-all">
-        {count === null ? value : `${count}${suffix}`}
-      </p>
-      <p className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
-        {label}
-      </p>
-    </div>
-  );
-};
-
-// ─── Typewriter Hook (Premium: slow, smooth, with pause) ─────────
-const useTypewriter = (
-  words: string[],
-  onWordChange?: (word: string) => void,
-  typingSpeed = 55,
-  deletingSpeed = 25,
-  pauseDuration = 2500,
-) => {
-  const [text, setText] = useState("");
-  const [index, setIndex] = useState(0);
-  const [isDeleting, setIsDeleting] = useState(false);
-
-  useEffect(() => {
-    const current = words[index % words.length];
-    if (!current) return;
-
-    const timeout = setTimeout(
-      () => {
-        if (!isDeleting) {
-          const newText = current.slice(0, text.length + 1);
-          setText(newText);
-          if (newText === current) {
-            // Word complete → pause → start deleting
-            if (onWordChange) onWordChange(current);
-            setTimeout(() => setIsDeleting(true), pauseDuration);
-          }
-        } else {
-          const newText = current.slice(0, text.length - 1);
-          setText(newText);
-          if (newText === "") {
-            setIsDeleting(false);
-            setIndex((prev) => prev + 1);
-          }
-        }
-      },
-      isDeleting ? deletingSpeed : typingSpeed,
-    );
-    return () => clearTimeout(timeout);
-  }, [text, isDeleting, index, words, typingSpeed, deletingSpeed, pauseDuration, onWordChange]);
-
-  return { text };
-};
 
 // ─── Service Cards Data ──────────────────────────────────────────
 const serviceCards = [
@@ -244,38 +147,10 @@ const partnerBadges = [
 ];
 
 export default function HomePage() {
-  const heroRef = useRef<HTMLElement>(null);
-  const { scrollYProgress } = useScroll({
-    target: heroRef,
-    offset: ["start start", "end start"],
-  });
-
-  const imageScale = useTransform(scrollYProgress, [0, 1], [1, 0.95]);
-  const contentY = useTransform(scrollYProgress, [0, 1], [0, -60]);
-
-  // ─── State for current service image ──────────────────────────
-  const [currentServiceImage, setCurrentServiceImage] = useState(
-    serviceWords[0]?.image || heroImage,
-  );
-
-  // ─── Typewriter with image change ─────────────────────────────
-  const words = serviceWords.map((w) => w.label);
-  const { text: typedServices } = useTypewriter(
-    words,
-    (word) => {
-      const matched = serviceWords.find((w) => w.label === word);
-      if (matched) setCurrentServiceImage(matched.image);
-    },
-    55, // typing speed (ms per char)
-    25, // deleting speed
-    2500, // pause after full word
-  );
-
   return (
     <>
       {/* ─── 1. HERO ─── */}
       <section
-        ref={heroRef}
         className="relative flex min-h-[92vh] w-full items-center overflow-hidden bg-gradient-to-br from-sky-100/60 via-sky-50/40 to-blue-100/40 dark:from-slate-950 dark:via-slate-900 dark:to-sky-950/20 select-none"
         aria-labelledby="hero-heading"
       >
@@ -284,258 +159,181 @@ export default function HomePage() {
         <div className="absolute inset-0 grid-pattern opacity-[0.02] dark:opacity-[0.03]" />
         <div className="absolute inset-0 pointer-events-none">
           {particles.map((p) => (
-            <motion.span
+            <span
               key={p.id}
-              className="absolute rounded-full bg-primary/20 dark:bg-primary/10"
-              style={{
-                width: p.size,
-                height: p.size,
-                top: p.y + "%",
-                left: p.x + "%",
-                opacity: p.opacity,
-              }}
-              animate={{
-                y: [0, -30, 0],
-                x: [0, 10, 0],
-                opacity: [p.opacity, p.opacity * 1.5, p.opacity],
-              }}
-              transition={{
-                duration: p.duration,
-                repeat: Infinity,
-                delay: p.delay,
-                ease: "easeInOut",
-              }}
+              className="particle absolute rounded-full bg-primary/20 dark:bg-primary/10"
+              style={
+                {
+                  width: p.size,
+                  height: p.size,
+                  top: p.y + "%",
+                  left: p.x + "%",
+                  opacity: p.opacity,
+                  "--opacity": p.opacity,
+                  "--duration": `${p.duration}s`,
+                  "--delay": `${p.delay}s`,
+                } as React.CSSProperties
+              }
             />
           ))}
         </div>
 
         <div className="relative mx-auto flex h-full w-full max-w-7xl items-center px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
-          <motion.div
-            style={{ y: contentY, opacity: useTransform(scrollYProgress, [0, 0.4], [1, 0.8]) }}
-            className="grid w-full items-center gap-4 lg:grid-cols-[1fr_0.9fr] lg:gap-8"
-          >
-            {/* ─── LEFT COLUMN ─── */}
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.6, ease: "easeOut" }}
-              className="flex flex-col items-center lg:items-start justify-center text-center lg:text-left"
-            >
-              <motion.span
-                initial={{ opacity: 0, scale: 0.95 }}
-                animate={{ opacity: 1, scale: 1 }}
-                transition={{ duration: 0.4, delay: 0.1 }}
-                className="inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/5 px-3.5 py-1.5 text-[11px] font-semibold uppercase tracking-[0.15em] text-primary backdrop-blur-sm shadow-sm w-fit dark:bg-primary/10"
-              >
-                <Zap className="size-3.5 shrink-0" />
-                <span>The Enterprise IT Partner</span>
-              </motion.span>
-
-              <h1
-                id="hero-heading"
-                className="mt-3 font-display text-2xl font-bold leading-tight tracking-tight text-foreground sm:text-3xl lg:text-4xl xl:text-5xl"
-              >
-                <span>Enterprise IT Infrastructure,</span>
-                <br />
-                <span>Managed Services &amp; 24/7</span>
-                <br />
-                <span className="relative after:content-['|'] after:animate-blink after:ml-1 bg-gradient-to-r from-primary via-sky-500 to-sky-400 bg-clip-text text-transparent">
-                  {typedServices}
+          <HeroRotator>
+            <div className="hero-parallax grid w-full items-center gap-4 lg:grid-cols-[1fr_0.9fr] lg:gap-8">
+              {/* ─── LEFT COLUMN ─── */}
+              <div className="flex flex-col items-center lg:items-start justify-center text-center lg:text-left animate-in fade-in slide-in-from-bottom-5 duration-500">
+                <span className="inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/5 px-3.5 py-1.5 text-[11px] font-semibold uppercase tracking-[0.15em] text-primary backdrop-blur-sm shadow-sm w-fit dark:bg-primary/10">
+                  <Zap className="size-3.5 shrink-0" />
+                  <span>The Enterprise IT Partner</span>
                 </span>
-              </h1>
 
-              <p className="mt-2 max-w-lg text-sm text-muted-foreground sm:text-base leading-relaxed mx-auto lg:mx-0">
-                {company.description ||
-                  "A technology‑driven partner for enterprise infrastructure, integration, managed services and technical support — across Pakistan and internationally."}
-              </p>
-
-              <div className="mt-4 flex flex-wrap items-center justify-center lg:justify-start gap-3">
-                <Button
-                  asChild
-                  size="lg"
-                  className="h-11 px-5 text-sm font-semibold bg-gradient-to-r from-primary to-primary/85 text-primary-foreground shadow-lg shadow-primary/30 hover:shadow-xl hover:shadow-primary/40 transition-all duration-200 hover:scale-[1.02] hover:from-primary hover:to-primary/90 active:scale-[0.98] border border-primary/20"
+                <h1
+                  id="hero-heading"
+                  className="mt-3 font-display text-2xl font-bold leading-tight tracking-tight text-foreground sm:text-3xl lg:text-4xl xl:text-5xl"
                 >
-                  <Link href="/services">
-                    Explore Services
-                    <ArrowRight className="ml-1.5 size-4 transition-transform group-hover:translate-x-0.5" />
-                  </Link>
-                </Button>
-                <Button
-                  asChild
-                  variant="outline"
-                  className="h-11 border-border/80 bg-background/60 px-5 text-sm font-semibold text-foreground hover:bg-accent/80 hover:border-primary/40 transition-all duration-200 backdrop-blur-sm"
-                >
-                  <Link href="/contact#request">SLA Consultation</Link>
-                </Button>
-              </div>
+                  <span>Enterprise IT Infrastructure,</span>
+                  <br />
+                  <span>Managed Services &amp; 24/7</span>
+                  <br />
+                  <RotatingWord />
+                </h1>
 
-              {/* ─── TRUSTED BY — Stars + Partner Logos ─── */}
-              <motion.div
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.6, duration: 0.5 }}
-                className="mt-5 w-full"
-              >
-                <div className="flex items-center justify-center lg:justify-start gap-3 mb-3">
-                  <div className="flex gap-0.5">
-                    {[...Array(5)].map((_, i) => (
-                      <svg
-                        key={i}
-                        className="size-4 text-yellow-400 fill-yellow-400"
-                        xmlns="http://www.w3.org/2000/svg"
-                        viewBox="0 0 24 24"
+                <p className="mt-2 max-w-lg text-sm text-muted-foreground sm:text-base leading-relaxed mx-auto lg:mx-0">
+                  {company.description ||
+                    "A technology‑driven partner for enterprise infrastructure, integration, managed services and technical support — across Pakistan and internationally."}
+                </p>
+
+                <div className="mt-4 flex flex-wrap items-center justify-center lg:justify-start gap-3">
+                  <Button
+                    asChild
+                    size="lg"
+                    className="h-11 px-5 text-sm font-semibold bg-gradient-to-r from-primary to-primary/85 text-primary-foreground shadow-lg shadow-primary/30 hover:shadow-xl hover:shadow-primary/40 transition-all duration-200 hover:scale-[1.02] hover:from-primary hover:to-primary/90 active:scale-[0.98] border border-primary/20"
+                  >
+                    <Link href="/services">
+                      Explore Services
+                      <ArrowRight className="ml-1.5 size-4 transition-transform group-hover:translate-x-0.5" />
+                    </Link>
+                  </Button>
+                  <Button
+                    asChild
+                    variant="outline"
+                    className="h-11 border-border/80 bg-background/60 px-5 text-sm font-semibold text-foreground hover:bg-accent/80 hover:border-primary/40 transition-all duration-200 backdrop-blur-sm"
+                  >
+                    <Link href="/contact#request">SLA Consultation</Link>
+                  </Button>
+                </div>
+
+                {/* ─── TRUSTED BY — Stars + Partner Logos ─── */}
+                <div className="mt-5 w-full">
+                  <div className="flex items-center justify-center lg:justify-start gap-3 mb-3">
+                    <div className="flex gap-0.5">
+                      {[...Array(5)].map((_, i) => (
+                        <svg
+                          key={i}
+                          className="size-4 text-yellow-400 fill-yellow-400"
+                          xmlns="http://www.w3.org/2000/svg"
+                          viewBox="0 0 24 24"
+                        >
+                          <path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z" />
+                        </svg>
+                      ))}
+                    </div>
+                    <span className="text-sm font-semibold text-foreground/80">
+                      Trusted by 1,000+ businesses
+                    </span>
+                  </div>
+
+                  {/* Partner badges: overlapping stack with premium hover effect */}
+                  <div className="flex flex-wrap items-center justify-center lg:justify-start -space-x-2 sm:-space-x-3">
+                    {partnerBadges.map((partner, idx) => (
+                      <div
+                        key={partner.name}
+                        className="relative group transition-all duration-300 hover:z-[100] hover:scale-110 hover:-translate-y-2"
+                        style={{ zIndex: partnerBadges.length - idx }}
                       >
-                        <path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z" />
-                      </svg>
+                        <div className="flex h-12 w-12 sm:h-14 sm:w-14 items-center justify-center rounded-full border-2 border-white/80 bg-white/90 shadow-lg backdrop-blur-sm transition-all duration-300 group-hover:border-primary/50 group-hover:shadow-2xl group-hover:ring-2 group-hover:ring-primary/30 dark:border-slate-800/80 dark:bg-slate-800/90">
+                          <Image
+                            src={partner.logo}
+                            alt={`${partner.name} logo`}
+                            className="h-full w-full object-contain p-1.5"
+                            width={48}
+                            height={48}
+                            loading="lazy"
+                            decoding="async"
+                          />
+                        </div>
+                        {/* Tooltip on hover */}
+                        <span className="absolute -bottom-6 left-1/2 -translate-x-1/2 opacity-0 group-hover:opacity-100 transition-opacity duration-300 text-[8px] font-semibold uppercase tracking-wider text-muted-foreground whitespace-nowrap">
+                          {partner.name}
+                        </span>
+                      </div>
                     ))}
                   </div>
-                  <span className="text-sm font-semibold text-foreground/80">
-                    Trusted by 1,000+ businesses
-                  </span>
+                </div>
+              </div>
+
+              {/* ─── RIGHT COLUMN (Image + Floating Badges) ─── */}
+              <div className="relative flex flex-col items-center justify-center gap-3">
+                <div className="relative flex items-center justify-center w-full max-w-md lg:max-w-full">
+                  <div className="hero-shrink relative w-full overflow-hidden rounded-2xl border border-border/50 shadow-2xl transition-transform duration-300 hover:scale-[1.02]">
+                    <div className="relative isolate w-full pt-[75%] sm:pt-[66%] lg:pt-[56%]">
+                      <RotatingImage />
+                      <div className="absolute inset-0 z-[3] bg-gradient-to-t from-black/10 via-transparent to-transparent pointer-events-none" />
+                    </div>
+                  </div>
+
+                  {/* Floating Badges */}
+                  <div className="float-up absolute -bottom-2 left-2 rounded-xl border border-border/60 bg-white/90 px-2.5 py-2 shadow-xl backdrop-blur-md dark:bg-slate-900/90 sm:-bottom-3 sm:left-3 sm:px-3 sm:py-2.5">
+                    <p className="font-display text-base font-extrabold text-primary sm:text-lg leading-none">
+                      100+
+                    </p>
+                    <p className="mt-0.5 text-[8px] font-semibold uppercase tracking-widest text-muted-foreground sm:text-[9px]">
+                      IT Professionals
+                    </p>
+                  </div>
+
+                  <div className="float-down absolute -top-2 right-2 rounded-xl border border-border/60 bg-white/90 px-2.5 py-2 shadow-xl backdrop-blur-md dark:bg-slate-900/90 sm:-top-3 sm:right-3 sm:px-3 sm:py-2.5">
+                    <p className="font-display text-sm font-bold text-primary sm:text-base leading-none">
+                      30 min
+                    </p>
+                    <p className="mt-0.5 text-[7px] font-semibold uppercase tracking-widest text-muted-foreground sm:text-[8px]">
+                      SLA Response
+                    </p>
+                  </div>
                 </div>
 
-                {/* Partner badges: overlapping stack with premium hover effect */}
-                <div className="flex flex-wrap items-center justify-center lg:justify-start -space-x-2 sm:-space-x-3">
-                  {partnerBadges.map((partner, idx) => (
+                {/* Mini Stats */}
+                <dl className="grid grid-cols-3 gap-2 w-full max-w-xs mx-auto">
+                  {[
+                    { icon: Clock, value: "30 min", label: "Response" },
+                    { icon: Headset, value: "24/7", label: "Support" },
+                    { icon: ShieldCheck, value: "3 offices", label: "Nationwide" },
+                  ].map((item) => (
                     <div
-                      key={partner.name}
-                      className="relative group transition-all duration-300 hover:z-[100] hover:scale-110 hover:-translate-y-2"
-                      style={{ zIndex: partnerBadges.length - idx }}
+                      key={item.label}
+                      className="flex flex-col items-center rounded-xl border border-border/30 bg-white/40 p-2 backdrop-blur-sm dark:bg-slate-800/40"
                     >
-                      <div className="flex h-12 w-12 sm:h-14 sm:w-14 items-center justify-center rounded-full border-2 border-white/80 bg-white/90 shadow-lg backdrop-blur-sm transition-all duration-300 group-hover:border-primary/50 group-hover:shadow-2xl group-hover:ring-2 group-hover:ring-primary/30 dark:border-slate-800/80 dark:bg-slate-800/90">
-                        <Image
-                          src={partner.logo}
-                          alt={`${partner.name} logo`}
-                          className="h-full w-full object-contain p-1.5"
-                          width={48}
-                          height={48}
-                          loading="lazy"
-                          decoding="async"
-                        />
-                      </div>
-                      {/* Tooltip on hover */}
-                      <span className="absolute -bottom-6 left-1/2 -translate-x-1/2 opacity-0 group-hover:opacity-100 transition-opacity duration-300 text-[8px] font-semibold uppercase tracking-wider text-muted-foreground whitespace-nowrap">
-                        {partner.name}
-                      </span>
+                      <item.icon className="size-3.5 text-primary" />
+                      <dt className="font-display text-xs font-bold text-foreground leading-none mt-1">
+                        {item.value}
+                      </dt>
+                      <dd className="text-[7px] uppercase tracking-widest text-muted-foreground">
+                        {item.label}
+                      </dd>
                     </div>
                   ))}
-                </div>
-              </motion.div>
-            </motion.div>
-
-            {/* ─── RIGHT COLUMN (Image + Floating Badges) ─── */}
-            <div className="relative flex flex-col items-center justify-center gap-3">
-              <motion.div
-                initial={{ scale: 0.96 }}
-                animate={{ scale: 1 }}
-                transition={{ duration: 0.7, delay: 0.15, ease: "easeOut" }}
-                className="relative flex items-center justify-center w-full max-w-md lg:max-w-full"
-              >
-                <motion.div
-                  style={{ scale: imageScale }}
-                  className="relative w-full overflow-hidden rounded-2xl border border-border/50 shadow-2xl"
-                  whileHover={{ scale: 1.02, transition: { duration: 0.3 } }}
-                >
-                  <div className="relative w-full pt-[75%] sm:pt-[66%] lg:pt-[56%]">
-                    <AnimatePresence mode="wait" initial={false}>
-                      <MotionImage
-                        key={currentServiceImage.src}
-                        src={currentServiceImage}
-                        sizes="(max-width: 1024px) 100vw, 50vw"
-                        preload={currentServiceImage === slaImage}
-                        loading={currentServiceImage === slaImage ? undefined : "eager"}
-                        alt="Enterprise IT Service"
-                        className="absolute inset-0 w-full h-full object-cover object-center"
-                        initial={{ opacity: 0, scale: 0.95 }}
-                        animate={{ opacity: 1, scale: 1 }}
-                        exit={{ opacity: 0, scale: 0.95 }}
-                        transition={{
-                          opacity: { duration: 0.4, ease: "easeInOut" },
-                          scale: { duration: 0.4, ease: "easeInOut" },
-                        }}
-                        fetchPriority="high"
-                        decoding="async"
-                      />
-                    </AnimatePresence>
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/10 via-transparent to-transparent pointer-events-none" />
-                  </div>
-                </motion.div>
-
-                {/* Floating Badges */}
-                <motion.div
-                  initial={{ opacity: 0, y: 15 }}
-                  animate={{ opacity: 1, y: [0, -8, 0] }}
-                  transition={{
-                    y: { duration: 3, repeat: Infinity, ease: "easeInOut" },
-                    opacity: { delay: 0.5, duration: 0.5 },
-                  }}
-                  className="absolute -bottom-2 left-2 rounded-xl border border-border/60 bg-white/90 px-2.5 py-2 shadow-xl backdrop-blur-md dark:bg-slate-900/90 sm:-bottom-3 sm:left-3 sm:px-3 sm:py-2.5"
-                >
-                  <p className="font-display text-base font-extrabold text-primary sm:text-lg leading-none">
-                    100+
-                  </p>
-                  <p className="mt-0.5 text-[8px] font-semibold uppercase tracking-widest text-muted-foreground sm:text-[9px]">
-                    IT Professionals
-                  </p>
-                </motion.div>
-
-                <motion.div
-                  initial={{ opacity: 0, x: -15 }}
-                  animate={{ opacity: 1, y: [0, 8, 0] }}
-                  transition={{
-                    y: { duration: 3.5, repeat: Infinity, ease: "easeInOut" },
-                    opacity: { delay: 0.7, duration: 0.5 },
-                  }}
-                  className="absolute -top-2 right-2 rounded-xl border border-border/60 bg-white/90 px-2.5 py-2 shadow-xl backdrop-blur-md dark:bg-slate-900/90 sm:-top-3 sm:right-3 sm:px-3 sm:py-2.5"
-                >
-                  <p className="font-display text-sm font-bold text-primary sm:text-base leading-none">
-                    30 min
-                  </p>
-                  <p className="mt-0.5 text-[7px] font-semibold uppercase tracking-widest text-muted-foreground sm:text-[8px]">
-                    SLA Response
-                  </p>
-                </motion.div>
-              </motion.div>
-
-              {/* Mini Stats */}
-              <dl className="grid grid-cols-3 gap-2 w-full max-w-xs mx-auto">
-                {[
-                  { icon: Clock, value: "30 min", label: "Response" },
-                  { icon: Headset, value: "24/7", label: "Support" },
-                  { icon: ShieldCheck, value: "3 offices", label: "Nationwide" },
-                ].map((item) => (
-                  <div
-                    key={item.label}
-                    className="flex flex-col items-center rounded-xl border border-border/30 bg-white/40 p-2 backdrop-blur-sm dark:bg-slate-800/40"
-                  >
-                    <item.icon className="size-3.5 text-primary" />
-                    <dt className="font-display text-xs font-bold text-foreground leading-none mt-1">
-                      {item.value}
-                    </dt>
-                    <dd className="text-[7px] uppercase tracking-widest text-muted-foreground">
-                      {item.label}
-                    </dd>
-                  </div>
-                ))}
-              </dl>
+                </dl>
+              </div>
             </div>
-          </motion.div>
+          </HeroRotator>
         </div>
 
         {/* Scroll hint */}
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 0.3 }}
-          transition={{ delay: 1.2, duration: 1 }}
-          className="absolute bottom-2 left-1/2 hidden -translate-x-1/2 lg:flex flex-col items-center gap-1 text-[9px] font-medium tracking-wider uppercase text-muted-foreground/60 pointer-events-none"
-        >
+        <div className="opacity-30 absolute bottom-2 left-1/2 hidden -translate-x-1/2 lg:flex flex-col items-center gap-1 text-[9px] font-medium tracking-wider uppercase text-muted-foreground/60 pointer-events-none">
           <span>Scroll</span>
-          <motion.span
-            animate={{ y: [0, 6, 0] }}
-            transition={{ repeat: Infinity, duration: 1.6, ease: "easeInOut" }}
-            className="h-3 w-px rounded-full bg-muted-foreground/40"
-          />
-        </motion.div>
+          <span className="bob h-3 w-px rounded-full bg-muted-foreground/40" />
+        </div>
       </section>
 
       {/* ─── 10. STRATEGIC PARTNERS ─── */}
@@ -664,13 +462,10 @@ export default function HomePage() {
           {pillars.map((pillar, index) => {
             const Icon = pillarIcons[pillar.title as keyof typeof pillarIcons] || Server;
             return (
-              <motion.div
+              <div
                 key={pillar.title}
-                initial={{ opacity: 0, y: 16 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, margin: "-40px" }}
-                transition={{ duration: 0.4, delay: index * 0.05 }}
                 className="group relative overflow-hidden rounded-xl border border-border/70 bg-card p-6 text-center transition-all duration-300 hover:border-primary/40 hover:shadow-xl hover:shadow-primary/5 hover:-translate-y-1.5 hover:bg-card/80"
+                {...reveal({ y: 16, delay: index * 0.05 })}
               >
                 <span className="inline-flex size-12 items-center justify-center rounded-full bg-primary/10 text-primary group-hover:bg-primary group-hover:text-primary-foreground transition-all">
                   <Icon className="size-6" />
@@ -681,7 +476,7 @@ export default function HomePage() {
                 <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
                   {pillar.description}
                 </p>
-              </motion.div>
+              </div>
             );
           })}
         </div>
@@ -721,13 +516,10 @@ export default function HomePage() {
 
         <div className="mt-10 grid grid-cols-2 gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {serviceCards.map((service, index) => (
-            <motion.article
+            <article
               key={service.title}
-              initial={{ opacity: 0, y: 16 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, margin: "-40px" }}
-              transition={{ duration: 0.3, delay: index * 0.04 }}
               className="group relative overflow-hidden rounded-xl border border-border/70 bg-card p-4 text-center transition-all duration-300 hover:border-primary/40 hover:shadow-xl hover:shadow-primary/5 hover:-translate-y-1.5 hover:bg-card/80"
+              {...reveal({ y: 16, delay: index * 0.04 })}
             >
               <Link href={service.link} className="block">
                 <span className="inline-flex size-10 items-center justify-center rounded-lg bg-primary/10 text-primary group-hover:bg-primary group-hover:text-primary-foreground transition-all">
@@ -740,7 +532,7 @@ export default function HomePage() {
                   {service.desc}
                 </p>
               </Link>
-            </motion.article>
+            </article>
           ))}
         </div>
 
@@ -826,17 +618,14 @@ export default function HomePage() {
             { icon: Award, text: "Customer‑Centric Service Delivery" },
             { icon: RefreshCw, text: "Long‑Term Technology Partnership" },
           ].map((item, index) => (
-            <motion.li
+            <li
               key={item.text}
-              initial={{ opacity: 0, x: -6 }}
-              whileInView={{ opacity: 1, x: 0 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.3, delay: index * 0.02 }}
               className="flex items-start gap-2 rounded-xl border border-border bg-card p-3 shadow-sm hover:shadow-md hover:border-primary/20 transition-all hover:-translate-y-0.5"
+              {...reveal({ x: -6, delay: index * 0.02 })}
             >
               <item.icon className="mt-0.5 size-4 flex-shrink-0 text-primary" />
               <span className="text-xs font-medium text-foreground sm:text-sm">{item.text}</span>
-            </motion.li>
+            </li>
           ))}
         </ul>
       </section>
@@ -993,13 +782,10 @@ export default function HomePage() {
 
           <div className="mt-10 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {approachSteps.map((step, index) => (
-              <motion.div
+              <div
                 key={step.number}
-                initial={{ opacity: 0, y: 14 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, margin: "-40px" }}
-                transition={{ duration: 0.35, delay: index * 0.05 }}
                 className="relative overflow-hidden rounded-xl border border-border/70 bg-card p-5 hover:border-primary/30 hover:shadow-xl hover:shadow-primary/5 transition-all duration-300 hover:-translate-y-1.5"
+                {...reveal({ y: 14, delay: index * 0.05 })}
               >
                 <span className="inline-flex size-9 items-center justify-center rounded-lg bg-primary/10 font-display text-xs font-bold text-primary">
                   {step.number}
@@ -1010,7 +796,7 @@ export default function HomePage() {
                 <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
                   {step.description}
                 </p>
-              </motion.div>
+              </div>
             ))}
           </div>
         </div>

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { useState } from "react";
-import { motion } from "motion/react";
+import { reveal } from "@/lib/reveal";
 import {
   Server,
   Filter,
@@ -35,17 +35,14 @@ function ServerCard({ server, index }: { server: CatalogServer; index: number })
     ? "from-[#01A982]/20 to-[#01A982]/5"
     : "from-[#007DB8]/20 to-[#007DB8]/5";
   const badgeColor = isHpe
-    ? "bg-[#01A982]/10 text-[#01A982] border-[#01A982]/30"
-    : "bg-[#007DB8]/10 text-[#007DB8] border-[#007DB8]/30";
-  const genColor = isHpe ? "text-[#01A982]" : "text-[#007DB8]";
+    ? "bg-[#01A982]/10 text-[#00755A] dark:text-[#01A982] border-[#01A982]/30"
+    : "bg-[#007DB8]/10 text-[#006A9C] dark:text-[#3AA8E0] border-[#007DB8]/30";
+  const genColor = isHpe
+    ? "text-[#00755A] dark:text-[#01A982]"
+    : "text-[#006A9C] dark:text-[#3AA8E0]";
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 16 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, margin: "-40px" }}
-      transition={{ duration: 0.35, delay: (index % 6) * 0.04 }}
-    >
+    <div {...reveal({ y: 16, delay: (index % 6) * 0.04 })}>
       <Link
         href={`/servers/${server.slug}`}
         className="group flex h-full flex-col rounded-2xl border border-border bg-card shadow-sm transition-all duration-200 hover:-translate-y-1.5 hover:scale-[1.025] hover:border-primary/40 hover:shadow-xl overflow-hidden"
@@ -182,7 +179,7 @@ function ServerCard({ server, index }: { server: CatalogServer; index: number })
           </div>
         </div>
       </Link>
-    </motion.div>
+    </div>
   );
 }
 
@@ -245,7 +242,7 @@ function FormFactorTab({
       <span
         className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold ${
           active
-            ? "bg-primary-foreground/20 text-primary-foreground"
+            ? "bg-black/20 text-primary-foreground dark:bg-primary-foreground/20"
             : "bg-background text-muted-foreground"
         }`}
       >
@@ -549,7 +546,7 @@ export function ServerCatalog({ servers }: { servers: CatalogServer[] }) {
             <div className="mb-6 flex items-center gap-0 overflow-x-auto pb-1">
               {hpeServers.map((s, i) => (
                 <div key={s.slug} className="flex items-center shrink-0">
-                  <div className="rounded-full bg-[#01A982]/10 border border-[#01A982]/30 px-3 py-1 text-[10px] font-bold text-[#01A982]">
+                  <div className="rounded-full bg-[#01A982]/10 border border-[#01A982]/30 px-3 py-1 text-[10px] font-bold text-[#00755A] dark:text-[#01A982]">
                     {s.generation}
                   </div>
                   {i < hpeServers.length - 1 && (

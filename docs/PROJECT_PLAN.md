@@ -98,8 +98,9 @@ Decided: `/servers` shows the recovered catalog first with all earlier service s
 Done on `phase-1-nextjs`: 12 pages and 82 server pages on Next.js, `/api/chat`, new header order, catalog with gallery support, metadata, JSON-LD (one `WebSite` node), sitemap (94 URLs), security headers.
 
 Left for before or during Phase 8:
-- [ ] Lower main-thread work on phones: render static page sections as server components and reduce entrance animations.
-- [ ] Colour contrast of small labels in the recovered catalog design (needs design approval).
+- [x] Animations moved to CSS and the `motion` library removed from the Next.js app: 40–55 KB less JavaScript (gzip) on every page; most pages are now server components.
+- [ ] Confirm the phone speed gain with Lighthouse on an idle machine or the Vercel preview (the local test machine was too slow to give reliable numbers).
+- [x] Colour contrast meets WCAG AA on every page in light and dark themes; heading order on `/services` fixed; favicon, logo and partner images compressed; correctly sized app icons added.
 - [ ] Deeper move of the older pages onto shared section and card components.
 - [ ] After approval, delete the TanStack and Lovable files and their packages.
 

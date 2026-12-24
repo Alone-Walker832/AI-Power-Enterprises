@@ -1,10 +1,7 @@
-"use client";
-
+import { reveal } from "@/lib/reveal";
 import Link from "next/link";
 import Image from "next/image";
 import hpePartnership from "@/assets/partners/hpe-partnership.jpeg";
-import { motion, useScroll, useTransform } from "motion/react";
-import { useRef } from "react";
 import { type LucideIcon } from "lucide-react";
 import {
   ArrowRight,
@@ -55,31 +52,13 @@ const PILLAR_ICONS: Record<string, LucideIcon> = {
 };
 
 // ═══════════════════════════════════════════════════════════════════
-// SCROLL HELPER
-// ═══════════════════════════════════════════════════════════════════
-const scrollTo = (id: string) => {
-  const el = document.getElementById(id);
-  if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
-};
-
-// ═══════════════════════════════════════════════════════════════════
 // MAIN PAGE
 // ═══════════════════════════════════════════════════════════════════
 export function AboutView() {
-  const heroRef = useRef<HTMLElement>(null);
-  const { scrollYProgress } = useScroll({
-    target: heroRef,
-    offset: ["start start", "end start"],
-  });
-  const opacity = useTransform(scrollYProgress, [0, 0.3], [1, 0.6]);
-
   return (
     <>
       {/* ═══ HERO (compact top) ═══ */}
-      <section
-        ref={heroRef}
-        className="relative overflow-hidden bg-gradient-to-br from-hero via-hero/95 to-hero/80 py-9 sm:py-12 lg:py-11"
-      >
+      <section className="relative overflow-hidden bg-gradient-to-br from-hero via-hero/95 to-hero/80 py-9 sm:py-12 lg:py-11">
         <div className="grid-pattern absolute inset-0 opacity-25" aria-hidden="true" />
         <div
           className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,_var(--primary)_0%,_transparent_70%)] opacity-10"
@@ -88,10 +67,7 @@ export function AboutView() {
 
         <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="grid items-center gap-10 lg:grid-cols-2 lg:gap-12">
-            <motion.div
-              style={{ opacity }}
-              className="space-y-5 text-center sm:space-y-6 lg:text-left"
-            >
+            <div className="space-y-5 text-center sm:space-y-6 lg:text-left hero-fade">
               <Badge className="border-primary/30 bg-primary/20 text-[10px] font-semibold uppercase tracking-widest text-primary sm:text-xs">
                 <Users className="mr-1.5 size-3.5" aria-hidden="true" />
                 About Us
@@ -125,26 +101,23 @@ export function AboutView() {
                   </Link>
                 </Button>
                 <Button
+                  asChild
                   variant="outline"
                   size="lg"
                   className="w-full border-hero-border text-hero-foreground hover:bg-hero-foreground/10 sm:w-auto"
-                  onClick={() => scrollTo("mission")}
                 >
-                  Our Mission
+                  <a href="#mission">Our Mission</a>
                 </Button>
               </div>
-            </motion.div>
+            </div>
 
             {/* Stats grid */}
             <div className="grid grid-cols-2 gap-3 sm:gap-4">
               {metrics.map((stat) => (
-                <motion.div
+                <div
                   key={stat.label}
-                  initial={{ opacity: 0, scale: 0.94 }}
-                  whileInView={{ opacity: 1, scale: 1 }}
-                  viewport={{ once: true }}
-                  transition={{ duration: 0.45 }}
                   className="flex flex-col items-center rounded-2xl border border-hero-border bg-hero-foreground/5 p-4 backdrop-blur-sm sm:p-6"
+                  {...reveal({ scale: 0.94 })}
                 >
                   <p className="font-display text-lg font-bold text-hero-foreground sm:text-2xl lg:text-3xl">
                     {stat.value}
@@ -155,7 +128,7 @@ export function AboutView() {
                   <p className="mt-1 text-center text-[10px] text-hero-muted/70 sm:text-xs">
                     {stat.note}
                   </p>
-                </motion.div>
+                </div>
               ))}
             </div>
           </div>
@@ -190,12 +163,9 @@ export function AboutView() {
 
         <div className="mt-8 grid gap-6 sm:mt-10 md:grid-cols-2">
           {/* Mission card */}
-          <motion.div
-            initial={{ opacity: 0, y: 16 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.4 }}
+          <div
             className="group relative overflow-hidden rounded-2xl border border-border bg-card p-6 shadow-sm transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-xl sm:p-8"
+            {...reveal({ y: 16 })}
           >
             <div
               className="h-1 w-full absolute top-0 left-0 bg-gradient-to-r from-primary via-primary/60 to-primary/10"
@@ -214,15 +184,12 @@ export function AboutView() {
                 {mission}
               </p>
             </div>
-          </motion.div>
+          </div>
 
           {/* Vision card */}
-          <motion.div
-            initial={{ opacity: 0, y: 16 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.4, delay: 0.1 }}
+          <div
             className="group relative overflow-hidden rounded-2xl border border-border bg-card p-6 shadow-sm transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-xl sm:p-8"
+            {...reveal({ y: 16, delay: 0.1 })}
           >
             <div
               className="h-1 w-full absolute top-0 left-0 bg-gradient-to-r from-primary via-primary/60 to-primary/10"
@@ -241,7 +208,7 @@ export function AboutView() {
                 {vision}
               </p>
             </div>
-          </motion.div>
+          </div>
         </div>
       </section>
 
@@ -265,20 +232,14 @@ export function AboutView() {
             {pillars.map((pillar, index) => {
               const Icon = PILLAR_ICONS[pillar.icon] ?? Database;
               return (
-                <motion.div
-                  key={pillar.number}
-                  initial={{ opacity: 0, y: 16 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true }}
-                  transition={{ duration: 0.35, delay: index * 0.05 }}
-                >
+                <div key={pillar.number} {...reveal({ y: 16, delay: index * 0.05 })}>
                   <Card className="glass-card group h-full border border-border/60 shadow-sm transition-all hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-lg">
                     <CardHeader>
                       <div className="flex items-center justify-between gap-3">
                         <span className="inline-flex size-11 items-center justify-center rounded-lg bg-primary/10 text-primary transition-all group-hover:bg-primary group-hover:text-primary-foreground">
                           <Icon className="size-5" aria-hidden="true" />
                         </span>
-                        <span className="font-display text-2xl font-bold text-muted-foreground/30">
+                        <span className="font-display text-2xl font-bold text-muted-foreground/70">
                           {pillar.number}
                         </span>
                       </div>
@@ -290,7 +251,7 @@ export function AboutView() {
                       {pillar.description}
                     </CardContent>
                   </Card>
-                </motion.div>
+                </div>
               );
             })}
           </div>
@@ -313,19 +274,16 @@ export function AboutView() {
 
         <ul className="mt-8 grid gap-3 sm:mt-10 sm:grid-cols-2 lg:grid-cols-3">
           {valueProps.map((item, idx) => (
-            <motion.li
+            <li
               key={item}
-              initial={{ opacity: 0, y: 10 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.3, delay: idx * 0.03 }}
               className="group flex items-start gap-3 rounded-xl border border-border bg-card p-4 shadow-sm transition-all hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-md"
+              {...reveal({ y: 10, delay: idx * 0.03 })}
             >
               <span className="mt-0.5 inline-flex size-5 shrink-0 items-center justify-center rounded-full bg-primary/15 text-primary transition-all group-hover:bg-primary group-hover:text-primary-foreground">
                 <CheckCircle2 className="size-3" aria-hidden="true" />
               </span>
               <span className="text-sm font-medium leading-snug">{item}</span>
-            </motion.li>
+            </li>
           ))}
         </ul>
       </section>
@@ -348,13 +306,10 @@ export function AboutView() {
 
           <ol className="mt-8 grid gap-5 sm:mt-10 sm:grid-cols-2 lg:grid-cols-3">
             {approachSteps.map((step, idx) => (
-              <motion.li
+              <li
                 key={step.number}
-                initial={{ opacity: 0, y: 14 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ duration: 0.3, delay: idx * 0.05 }}
                 className="rounded-xl border border-border bg-card p-6 shadow-sm transition-all hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-lg"
+                {...reveal({ y: 14, delay: idx * 0.05 })}
               >
                 <span className="inline-flex size-10 items-center justify-center rounded-full bg-primary/10 font-display text-sm font-bold text-primary">
                   {step.number}
@@ -363,7 +318,7 @@ export function AboutView() {
                   {step.title}
                 </h3>
                 <p className="mt-1.5 text-sm text-muted-foreground">{step.description}</p>
-              </motion.li>
+              </li>
             ))}
           </ol>
         </div>
@@ -385,13 +340,10 @@ export function AboutView() {
 
         <div className="mt-8 grid gap-3 sm:mt-10 sm:grid-cols-2 lg:grid-cols-3">
           {offices.map((office, idx) => (
-            <motion.div
+            <div
               key={office.city}
-              initial={{ opacity: 0, y: 12 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.3, delay: idx * 0.04 }}
               className="group flex items-start gap-3 rounded-xl border border-border bg-card p-4 shadow-sm transition-all hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-md"
+              {...reveal({ y: 12, delay: idx * 0.04 })}
             >
               <span className="mt-0.5 inline-flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary transition-all group-hover:bg-primary group-hover:text-primary-foreground">
                 <MapPin className="size-4" aria-hidden="true" />
@@ -400,7 +352,7 @@ export function AboutView() {
                 <p className="font-display text-sm font-semibold sm:text-base">{office.city}</p>
                 <p className="text-xs text-muted-foreground sm:text-sm">{office.role}</p>
               </div>
-            </motion.div>
+            </div>
           ))}
         </div>
       </section>
@@ -422,13 +374,10 @@ export function AboutView() {
 
           <div className="mt-8 grid grid-cols-2 gap-4 sm:mt-10 sm:grid-cols-3 lg:grid-cols-6">
             {partners.map((partner, idx) => (
-              <motion.div
+              <div
                 key={partner.name}
-                initial={{ opacity: 0, y: 12 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ duration: 0.3, delay: idx * 0.04 }}
                 className="flex flex-col items-center justify-center gap-2 rounded-xl border border-border bg-card p-4 text-center shadow-sm transition-all hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-md"
+                {...reveal({ y: 12, delay: idx * 0.04 })}
               >
                 <Image
                   src={partner.logo}
@@ -442,7 +391,7 @@ export function AboutView() {
                 <p className="text-[10px] font-medium text-muted-foreground sm:text-xs">
                   {partner.name}
                 </p>
-              </motion.div>
+              </div>
             ))}
           </div>
         </div>
@@ -496,13 +445,10 @@ export function AboutView() {
 
         <div className="mt-8 space-y-3">
           {aboutFaqs.map((faq, index) => (
-            <motion.details
+            <details
               key={faq.question}
-              initial={{ opacity: 0, y: 10 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.3, delay: index * 0.04 }}
               className="group rounded-xl border border-border bg-card shadow-sm transition-all hover:border-primary/30 hover:shadow-md [&_summary::-webkit-details-marker]:hidden"
+              {...reveal({ y: 10, delay: index * 0.04 })}
             >
               <summary className="flex cursor-pointer items-start justify-between gap-3 p-4 sm:p-5">
                 <h3 className="text-left text-sm font-semibold sm:text-base">{faq.question}</h3>
@@ -526,7 +472,7 @@ export function AboutView() {
               <div className="border-t border-border/60 px-4 pb-4 pt-3 text-sm text-muted-foreground sm:px-5 sm:pb-5">
                 {faq.answer}
               </div>
-            </motion.details>
+            </details>
           ))}
         </div>
       </section>

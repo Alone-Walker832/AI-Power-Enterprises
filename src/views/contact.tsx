@@ -1,8 +1,8 @@
 "use client";
 
+import { reveal } from "@/lib/reveal";
 import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
-import { motion } from "motion/react";
 import { toast } from "sonner";
 import { type LucideIcon } from "lucide-react";
 import {
@@ -311,11 +311,9 @@ export function ContactView() {
           <Card className="glass-card border-border/60 shadow-sm">
             <CardContent className="p-6 sm:p-8">
               {submitted ? (
-                <motion.div
-                  initial={{ opacity: 0, scale: 0.97 }}
-                  animate={{ opacity: 1, scale: 1 }}
+                <div
                   role="status"
-                  className="rounded-xl border border-primary/40 bg-accent p-6 text-center"
+                  className="rounded-xl border border-primary/40 bg-accent p-6 text-center animate-in fade-in duration-300 zoom-in-95"
                 >
                   <CheckCircle2 className="mx-auto size-10 text-primary" aria-hidden="true" />
                   <p className="mt-3 font-display text-lg font-semibold">
@@ -360,7 +358,7 @@ export function ContactView() {
                       Start a new request
                     </Button>
                   </div>
-                </motion.div>
+                </div>
               ) : (
                 <form onSubmit={onSubmit} noValidate className="space-y-5">
                   <div className="grid gap-5 sm:grid-cols-2">
@@ -670,13 +668,10 @@ export function ContactView() {
 
         <div className="mt-8 space-y-3">
           {contactFaqs.map((faq, index) => (
-            <motion.details
+            <details
               key={faq.question}
-              initial={{ opacity: 0, y: 10 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.3, delay: index * 0.04 }}
               className="group rounded-xl border border-border bg-card shadow-sm transition-all hover:border-primary/30 hover:shadow-md [&_summary::-webkit-details-marker]:hidden"
+              {...reveal({ y: 10, delay: index * 0.04 })}
             >
               <summary className="flex cursor-pointer items-start justify-between gap-3 p-4 sm:p-5">
                 <h3 className="text-left text-sm font-semibold sm:text-base">{faq.question}</h3>
@@ -700,7 +695,7 @@ export function ContactView() {
               <div className="border-t border-border/60 px-4 pb-4 pt-3 text-sm text-muted-foreground sm:px-5 sm:pb-5">
                 {faq.answer}
               </div>
-            </motion.details>
+            </details>
           ))}
         </div>
       </section>

@@ -32,6 +32,10 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // Development only: allow opening the dev server by IP, and stop `next dev` editing AGENTS.md.
+  allowedDevOrigins: ["127.0.0.1"],
+  agentRules: false,
+  experimental: { agentUpgrade: false },
   reactStrictMode: true,
   images: { formats: ["image/avif", "image/webp"] },
   turbopack: { root: process.cwd() },
