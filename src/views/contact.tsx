@@ -176,6 +176,9 @@ export function ContactView() {
   const [form, setForm] = useState<FormState>(emptyForm);
   const [errors, setErrors] = useState<Partial<Record<keyof FormState, string>>>({});
   const [submitted, setSubmitted] = useState(false);
+  const [sending, setSending] = useState(false);
+  // True only when the server confirmed that the enquiry is stored.
+  const [saved, setSaved] = useState(false);
 
   // "Get a Quote" on a server page links here with ?server=<model>; start the message with it.
   useEffect(() => {
@@ -211,14 +214,31 @@ export function ContactView() {
     });
   };
 
-  const onSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const onSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const validation = validate(form);
     setErrors(validation);
-    if (Object.keys(validation).length === 0) {
-      setSubmitted(true);
-      toast.info("One more step: send your enquiry by WhatsApp or email.");
+    if (Object.keys(validation).length > 0 || sending) return;
+
+    const website = new FormData(event.currentTarget).get("website");
+    setSending(true);
+    let stored = false;
+    try {
+      const response = await fetch("/api/contact", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ ...form, website }),
+        signal: AbortSignal.timeout(12_000),
+      });
+      stored = response.ok && ((await response.json()) as { saved?: boolean }).saved === true;
+    } catch {
+      // Offline or timed out: the WhatsApp and email options below still work.
     }
+    setSending(false);
+    setSaved(stored);
+    setSubmitted(true);
+    if (stored) toast.success("Your enquiry has been received.");
+    else toast.info("One more step: send your enquiry by WhatsApp or email.");
   };
 
   const enquiry = [
@@ -317,11 +337,12 @@ export function ContactView() {
                 >
                   <CheckCircle2 className="mx-auto size-10 text-primary" aria-hidden="true" />
                   <p className="mt-3 font-display text-lg font-semibold">
-                    Your enquiry is ready to send
+                    {saved ? "Your enquiry has been received" : "Your enquiry is ready to send"}
                   </p>
                   <p className="mt-1 text-sm text-muted-foreground">
-                    It has not been sent yet. Choose WhatsApp or email below, then press send in the
-                    app that opens.
+                    {saved
+                      ? "Our team will contact you. For a faster reply, you can also message us now."
+                      : "It has not been sent yet. Choose WhatsApp or email below, then press send in the app that opens."}
                   </p>
                   <div className="mt-5 flex flex-col justify-center gap-2 sm:flex-row">
                     <Button asChild className="w-full sm:w-auto">
@@ -344,9 +365,11 @@ export function ContactView() {
                     </Button>
                   </div>
                   <div className="mt-4 flex flex-col justify-center gap-2 sm:flex-row">
-                    <Button variant="ghost" size="sm" onClick={() => setSubmitted(false)}>
-                      Edit details
-                    </Button>
+                    {!saved && (
+                      <Button variant="ghost" size="sm" onClick={() => setSubmitted(false)}>
+                        Edit details
+                      </Button>
+                    )}
                     <Button
                       variant="ghost"
                       size="sm"
@@ -361,6 +384,14 @@ export function ContactView() {
                 </div>
               ) : (
                 <form onSubmit={onSubmit} noValidate className="space-y-5">
+                  <input
+                    type="text"
+                    name="website"
+                    tabIndex={-1}
+                    autoComplete="off"
+                    aria-hidden="true"
+                    className="sr-only"
+                  />
                   <div className="grid gap-5 sm:grid-cols-2">
                     <div className="space-y-2">
                       <Label htmlFor="name">
@@ -369,6 +400,7 @@ export function ContactView() {
                       <Input
                         id="name"
                         name="name"
+                        maxLength={120}
                         autoComplete="name"
                         value={form.name}
                         onChange={(e) => update("name", e.target.value)}
@@ -389,6 +421,7 @@ export function ContactView() {
                       <Input
                         id="company"
                         name="company"
+                        maxLength={160}
                         autoComplete="organization"
                         value={form.company}
                         onChange={(e) => update("company", e.target.value)}
@@ -409,6 +442,7 @@ export function ContactView() {
                       <Input
                         id="email"
                         name="email"
+                        maxLength={200}
                         type="email"
                         autoComplete="email"
                         inputMode="email"
@@ -431,6 +465,7 @@ export function ContactView() {
                       <Input
                         id="phone"
                         name="phone"
+                        maxLength={40}
                         type="tel"
                         autoComplete="tel"
                         inputMode="tel"
@@ -482,6 +517,7 @@ export function ContactView() {
                     <Textarea
                       id="message"
                       name="message"
+                      maxLength={4000}
                       rows={5}
                       value={form.message}
                       onChange={(e) => update("message", e.target.value)}
@@ -501,8 +537,14 @@ export function ContactView() {
                       By submitting, you agree to be contacted by our team. We never share your
                       information.
                     </p>
-                    <Button type="submit" size="lg" className="w-full sm:w-auto">
-                      Continue
+                    <Button
+                      type="submit"
+                      size="lg"
+                      className="w-full sm:w-auto"
+                      disabled={sending}
+                      aria-busy={sending}
+                    >
+                      {sending ? "Sending…" : "Send enquiry"}
                       <ArrowRight className="ml-2 size-4" aria-hidden="true" />
                     </Button>
                   </div>

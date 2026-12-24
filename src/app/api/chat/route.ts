@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { systemPrompt } from "@/lib/assistant.server";
+import { createRateLimiter, isCrossOrigin } from "@/lib/request-guard";
 
 const bodySchema = z.object({
   messages: z
@@ -8,30 +9,15 @@ const bodySchema = z.object({
     .max(8),
 });
 
-// Best-effort limit per server instance. A shared store is needed for a hard limit.
-const WINDOW_MS = 60_000;
-const MAX_PER_WINDOW = 10;
-const hits = new Map<string, number[]>();
-
-function isRateLimited(client: string): boolean {
-  const now = Date.now();
-  const recent = (hits.get(client) ?? []).filter((time) => now - time < WINDOW_MS);
-  recent.push(now);
-  if (hits.size > 5000) hits.clear();
-  hits.set(client, recent);
-  return recent.length > MAX_PER_WINDOW;
-}
+const isRateLimited = createRateLimiter(10);
 
 // A null reply tells the browser to use its built-in answers.
 const reply = (text: string | null, status = 200) =>
   Response.json({ reply: text }, { status, headers: { "cache-control": "no-store" } });
 
 export async function POST(request: Request): Promise<Response> {
-  const origin = request.headers.get("origin");
-  if (origin && new URL(origin).host !== request.headers.get("host")) return reply(null, 403);
-
-  const client = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "local";
-  if (isRateLimited(client)) return reply(null, 429);
+  if (isCrossOrigin(request)) return reply(null, 403);
+  if (isRateLimited(request)) return reply(null, 429);
 
   const parsed = bodySchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return reply(null, 400);
