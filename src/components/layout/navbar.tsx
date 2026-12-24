@@ -19,6 +19,7 @@ import {
   CheckCircle,
   Info,
   X,
+  CircleUserRound,
   Headset,
   Building2,
   HardDrive,
@@ -364,7 +365,7 @@ function ServicesDropdown({ pathname }: { pathname: string }) {
 }
 
 // ─── Main Navbar ────────────────────────────────────────────────
-export function Navbar() {
+export function Navbar({ showAccount = false }: { showAccount?: boolean }) {
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const currentPath = usePathname();
@@ -473,6 +474,19 @@ export function Navbar() {
               <ArrowRight className="size-3.5 transition-transform group-hover:translate-x-1" />
             </Link>
           </Button>
+
+          {showAccount && (
+            <Button
+              asChild
+              variant="ghost"
+              size="icon"
+              className="min-h-11 min-w-11 rounded-full hover:bg-primary/15"
+            >
+              <Link href="/login" prefetch={false} aria-label="Customer account" rel="nofollow">
+                <CircleUserRound className="!size-5" aria-hidden="true" />
+              </Link>
+            </Button>
+          )}
 
           <ThemeToggle />
 

@@ -8,8 +8,8 @@ Audit: [AUDIT_REPORT.md](AUDIT_REPORT.md) · Last updated: 24 December 2026
 |---|---|---|
 | 0 | Urgent live fixes | Committed on `phase-0-live-fixes`, not merged to `main` |
 | 1 | Next.js migration and design system | Built on `phase-1-nextjs`, **not merged to `main`**: the live site is still the old version |
-| 2 | Supabase database | **Built on `phase-2-supabase`; SQL not yet run on the real project** |
-| 3 | Authentication and security | Not started |
+| 2 | Supabase database | Built on `phase-2-supabase`; SQL (0001–0009) run on the real project; **not merged to `main`** |
+| 3 | Authentication and security | **Built on `phase-3-auth`; not yet tried against the real Supabase project** |
 | 4 | Admin dashboard | Not started |
 | 5 | Public dynamic pages | Not started |
 | 6 | Orders and commerce | Not started |
@@ -43,6 +43,7 @@ No phase starts until the previous one is approved.
 - [ ] TODO: catalog wording says Dell "12th Gen through 17th Gen" and "Gen9 → Gen17", but the data also lists older generations (for example 9th Gen).
 - [ ] TODO: the home page CCTV slide is a promotional graphic with its own text; replace with a real photo if one exists.
 - [ ] TODO: Easypaisa, JazzCash and bank account details (before Phase 6).
+- [ ] TODO: sender address for sign-in emails (SMTP) and the Google account that owns the OAuth client.
 
 Decided: `/servers` shows the recovered catalog first with all earlier service sections below it, one `H1`, and the earlier title, description and JSON-LD.
 
@@ -161,11 +162,42 @@ begin; set local role anon; select * from public.orders; rollback;      -- expec
 
 ## Phase 3 — Authentication and security
 
-**Deliverables:** client signup, login, Google OAuth, forgot and reset password, show/hide password, strength meter, roles, protected routes, sessions, profile. Admin on a hidden path from `ADMIN_PATH`, not linked, not in sitemap, `noindex`: email and password, then 6-digit authenticator code; hashed recovery codes; rate limiting; secure cookies; audit log. Two-step login screens in the simple card style of the reference screenshots. `scripts/create-admin.mjs`.
-**Migration:** `0010_auth_functions.sql`.
-**Acceptance:** a client cannot reach admin pages or data; admin data is refused without the second factor (checked in the database, not only in the interface); the admin path does not appear in the client bundle.
-**Manual:** set `ADMIN_PATH`; run the create-admin script and type the password yourself; scan the QR; store recovery codes; add Google OAuth keys and redirect URLs; configure email sender (SMTP).
-**Risks:** admin lockout (recovery codes and script). The hidden path is extra cover only, not the protection.
+**Built:** customer sign-up, sign-in, email confirmation, forgot and reset password, Google sign-in (button appears once switched on in Supabase), show/hide password and strength meter, account area with profile and address. Admin sign-in under `ADMIN_PATH`: password, then authenticator code; recovery codes; forced authenticator setup when none exists; security log. `scripts/create-admin.mjs`.
+**Migration:** `0010_auth_functions.sql` (throttle counters, role and admin-profile audit, server key rights). Recovery codes use `mfa_recovery_codes` from 0002.
+
+### Who enforces what
+| Rule | Enforced by |
+|---|---|
+| Admin data needs the admin role **and** the authenticator (aal2) | Database, `private.is_admin()` |
+| A customer cannot change roles or see another customer | Database grants and policies |
+| Admin pages and actions work only under `ADMIN_PATH` | Proxy, and again inside every page and action |
+| Code asked again after 12 hours | Admin pages and actions |
+| Sign-in, sign-up, reset, code and recovery attempts limited | Database counters (hashed), plus Supabase Auth's own limits |
+| Session cookies `HttpOnly`, `Secure`, `SameSite=Lax` | Server; no Supabase code runs in the browser |
+
+The hidden path only keeps the sign-in page out of sight. Password, authenticator and database policies are the protection.
+
+**Tested locally:** `npm run db:test`, `npm run test:routes`, and browser runs of every flow against a stand-in for Supabase Auth on the real `master.sql`. **Not tested:** the real Supabase Auth service, real emails, Google sign-in.
+
+### Set up on the real project
+1. SQL Editor: run `supabase/master.sql` (safe on the database that already has 0001–0009).
+2. Authentication → URL Configuration: Site URL `https://www.aipowerent.net`; redirect URLs `https://www.aipowerent.net/**`, `http://localhost:3000/**` and the Vercel preview pattern `https://*-saadi-collection.vercel.app/**`.
+3. Authentication → Sign In / Providers → Email: keep "Confirm email" on; minimum password length 10.
+4. Authentication → Emails → SMTP Settings: add your own mail server. Without it Supabase emails only the project's own team members, about two an hour, so customers cannot confirm or reset.
+5. Email templates (recommended, so links work on any device): in "Confirm signup" use `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email`, and in "Reset password" `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=recovery`. These point at the Site URL, so keep the default templates while testing on localhost or previews.
+6. Google (optional): in Google Cloud create an OAuth client with redirect `https://<project-ref>.supabase.co/auth/v1/callback`, then paste its ID and secret into Supabase → Providers → Google.
+7. Set `ADMIN_PATH` and `SUPABASE_SERVICE_ROLE_KEY` in `.env.local` and Vercel; redeploy.
+8. Run `npm run admin:create`, scan the QR code, keep the recovery codes offline.
+9. Before early 2027 Supabase retires the old `anon` / `service_role` keys: replace them with the publishable and secret keys, then enable Authentication → Rate Limits → IP address forwarding so limits apply per visitor.
+
+### Check on the real project
+```sql
+select has_function_privilege('anon', 'public.consume_rate_limit(text,integer,integer)', 'execute');  -- false
+select action, created_at from public.admin_activity_log order by id desc limit 10;                   -- sign-ins appear here
+```
+Then: sign in with the wrong password (generic error); sign in correctly and confirm the console asks for the code; open `/admin` (404); create a customer account and confirm the email arrives.
+
+**Risks:** losing both the phone and the recovery codes needs `npm run admin:create` on a machine with the server key. Built-in email limits block sign-ups until SMTP is set.
 
 ## Phase 4 — Admin dashboard
 

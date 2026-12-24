@@ -2,22 +2,8 @@ import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
 import type { ReactNode } from "react";
 import "@/styles.css";
-import { TopHeader } from "@/components/TopHeader";
-import { ClientShell } from "@/components/layout/client-shell";
-import { Footer } from "@/components/layout/footer";
-import { Navbar } from "@/components/layout/navbar";
-import { JsonLd } from "@/components/shared/json-ld";
 import { Toaster } from "@/components/ui/sonner";
-import {
-  company,
-  localBusinessSchema,
-  organizationKnowsAbout,
-  organizationOfferCatalog,
-  organizationSchema,
-  siteConfig,
-  stripContext,
-  websiteSchema,
-} from "@/data/companyData";
+import { company, siteConfig } from "@/data/companyData";
 import { INDEX_ROBOTS, OG_IMAGE_URL } from "@/lib/seo";
 
 const inter = Inter({
@@ -26,25 +12,6 @@ const inter = Inter({
   display: "swap",
   variable: "--font-inter",
 });
-
-// One site-wide graph: Organization, WebSite and LocalBusiness, each declared once.
-const SITE_GRAPH = {
-  "@context": "https://schema.org",
-  "@graph": [
-    {
-      ...stripContext(organizationSchema),
-      "@id": `${siteConfig.url}/#organization`,
-      knowsAbout: organizationKnowsAbout,
-      hasOfferCatalog: organizationOfferCatalog,
-    },
-    { ...stripContext(websiteSchema), "@id": `${siteConfig.url}/#website` },
-    {
-      ...stripContext(localBusinessSchema),
-      "@id": `${siteConfig.url}/#localbusiness`,
-      parentOrganization: { "@id": `${siteConfig.url}/#organization` },
-    },
-  ],
-};
 
 // Runs before first paint so the chosen theme never flashes.
 const THEME_INIT_SCRIPT = `(function(){try{var s=localStorage.getItem('ape-theme');var d=(s||(window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'))==='dark';var r=document.documentElement;r.classList.toggle('dark',d);r.style.colorScheme=d?'dark':'light';}catch(e){}})();`;
@@ -128,17 +95,8 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         >
           Skip to main content
         </a>
-        <JsonLd data={[SITE_GRAPH]} />
-        <div className="relative flex min-h-screen flex-col">
-          <TopHeader />
-          <Navbar />
-          <main id="main-content" className="relative flex-1">
-            {children}
-          </main>
-          <Footer />
-          <Toaster richColors closeButton position="top-center" />
-          <ClientShell />
-        </div>
+        {children}
+        <Toaster richColors closeButton position="top-center" />
       </body>
     </html>
   );

@@ -11,7 +11,7 @@ Next.js (App Router), React 19, TypeScript, Tailwind CSS v4, shadcn/ui, deployed
 
 ## Run locally
 
-Requires Node.js 22 or newer.
+Requires Node.js 22.18 or newer.
 
 ```sh
 npm ci
@@ -26,7 +26,18 @@ npm run typecheck
 npm run lint
 npm run build
 npm run db:test   # master.sql in an in-memory Postgres, with security checks
+npm run test:routes   # after a build: admin path, sign-in redirects, nothing secret in the browser
 ```
+
+## Administrator account
+
+With the Supabase values in `.env.local` and `supabase/master.sql` already run:
+
+```sh
+npm run admin:create
+```
+
+It asks for the email and password in the terminal, shows the authenticator QR code and prints one-time recovery codes. Run it again to change the password or replace a lost authenticator. Sign in at the site address followed by the value of `ADMIN_PATH`.
 
 ## Environment variables
 
@@ -38,14 +49,20 @@ Set them in `.env.local` locally and in Vercel project settings for production. 
 | `GEMINI_MODEL` | Optional model override |
 | `NEXT_PUBLIC_SUPABASE_URL` | Supabase project URL |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Supabase public key; access is limited by row level security |
-| `SUPABASE_SERVICE_ROLE_KEY` | Full database access, server only. Used from Phase 3 |
+| `SUPABASE_SERVICE_ROLE_KEY` | Full database access, server only: throttling, recovery codes, security log, admin script |
+| `ADMIN_PATH` | Secret address of the admin sign-in, server only. Empty switches the admin area off |
+| `NEXT_PUBLIC_SITE_URL` | Address used in sign-in emails |
 | `NEXT_PUBLIC_GA_ID` | Optional Google Analytics 4 ID. `VITE_GA_ID` still works |
 
 ## Where things live
 
 | Path | Contents |
 |---|---|
-| `src/app/` | Routes, layout, metadata and the `/api/chat` endpoint |
+| `src/app/(site)/` | Public website pages |
+| `src/app/(auth)/`, `src/app/dashboard/` | Customer sign-in pages and account |
+| `src/app/admin/` | Admin sign-in and console, served only under `ADMIN_PATH` |
+| `src/proxy.ts` | Hides `/admin`, keeps the session fresh |
+| `src/lib/auth/` | Sign-in rules, throttling, recovery codes and security log |
 | `src/views/` | Page interfaces |
 | `src/content/` | Page titles, descriptions and FAQs |
 | `src/components/` | `layout/`, `servers/`, `shared/` and `ui/` components |

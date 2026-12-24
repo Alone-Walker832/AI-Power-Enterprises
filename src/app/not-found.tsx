@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { NotFound } from "@/components/layout/not-found";
+import { SiteShell } from "@/components/layout/site-shell";
 
 export const metadata: Metadata = {
   title: "Page Not Found | AI Power Enterprises",
@@ -7,5 +8,9 @@ export const metadata: Metadata = {
 };
 
 export default function NotFoundPage() {
-  return <NotFound />;
+  return (
+    <SiteShell>
+      <NotFound />
+    </SiteShell>
+  );
 }

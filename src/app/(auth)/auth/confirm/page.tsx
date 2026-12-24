@@ -1,0 +1,30 @@
+import type { Metadata } from "next";
+import { MailCheck } from "lucide-react";
+import { redirect } from "next/navigation";
+import { ConfirmLinkForm } from "@/components/auth/account-forms";
+import { AuthCard } from "@/components/auth/auth-card";
+
+export const metadata: Metadata = { title: "Confirm | AI Power Enterprises" };
+
+const TYPES = new Set(["signup", "email", "recovery", "invite", "email_change"]);
+
+// The token is used only when the button is pressed, so a mail scanner that opens the link
+// first does not spend it.
+export default async function Page({
+  searchParams,
+}: {
+  searchParams: Promise<{ token_hash?: string; type?: string }>;
+}) {
+  const { token_hash: tokenHash, type } = await searchParams;
+  if (!tokenHash || !type || !TYPES.has(type)) redirect("/login?error=link");
+
+  return (
+    <AuthCard
+      icon={MailCheck}
+      title={type === "recovery" ? "Reset your password" : "Confirm your email"}
+      subtitle="Press continue to finish."
+    >
+      <ConfirmLinkForm type={type} tokenHash={tokenHash} />
+    </AuthCard>
+  );
+}

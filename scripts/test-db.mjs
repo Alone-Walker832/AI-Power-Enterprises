@@ -3,8 +3,8 @@
  * security as a visitor, two customers and an admin. No Docker or server is needed.
  *
  * The Supabase parts the SQL relies on (roles, auth, storage, default grants) are recreated
- * below. This is a close stand-in, not Supabase itself: run the checks in supabase/README.md
- * on the real project too.
+ * below. This is a close stand-in, not Supabase itself: run the checks in
+ * docs/PROJECT_PLAN.md on the real project too.
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -41,10 +41,12 @@ const SUPABASE_STUB = `
   grant usage on schema public, auth, storage, extensions to anon, authenticated, service_role;
   grant execute on all functions in schema auth to anon, authenticated, service_role;
   grant all on storage.objects, storage.buckets to anon, authenticated, service_role;
-  -- Supabase grants everything on new public objects by default; the migrations must take it back.
-  alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
-  alter default privileges in schema public grant all on sequences to anon, authenticated, service_role;
-  alter default privileges in schema public grant execute on functions to anon, authenticated, service_role;
+  -- Older projects grant everything on new public objects to visitors by default; the migrations
+  -- must take it back. Newer ones grant nothing, so the server key gets no default here either:
+  -- the migrations must state what it needs.
+  alter default privileges in schema public grant all on tables to anon, authenticated;
+  alter default privileges in schema public grant all on sequences to anon, authenticated;
+  alter default privileges in schema public grant execute on functions to anon, authenticated;
 `;
 
 const db = new PGlite({ extensions: { pg_trgm, pgcrypto } });
@@ -88,7 +90,8 @@ const count = async (actor, table, where = "true") => {
 };
 const refused = async (name, actor, sql) => {
   const result = await run(actor, sql);
-  check(name, Boolean(result.error) || result.count === 0, "statement was accepted");
+  const nothing = result.count === 0 && result.rows.length === 0;
+  check(name, Boolean(result.error) || nothing, "statement was accepted");
 };
 const allowed = async (name, actor, sql) => {
   const result = await run(actor, sql);
@@ -182,6 +185,7 @@ for (const table of [
   "order_internal_notes",
   "stock_movements",
   "contact_requests",
+  "auth_throttle",
 ]) {
   check(`visitor cannot read ${table}`, (await count(visitor, table)) === "denied");
 }
@@ -406,6 +410,136 @@ await allowed("admin uploads", admin, upload);
 check(
   "visitor cannot list files",
   (await run(visitor, "select * from storage.objects")).rows.length === 0,
+);
+
+// ── two customers cannot see each other ──────────────────────────────
+await allowed(
+  "customer saves an address",
+  alice,
+  `insert into public.addresses (full_name, phone, line1, city)
+  values ('Alice', '03001234567', 'Street 1', 'Karachi')`,
+);
+for (const table of ["profiles", "addresses", "orders", "support_tickets", "invoices"]) {
+  const column = table === "profiles" ? "id" : "user_id";
+  check(
+    `other customer cannot read ${table}`,
+    (await count(bob, table, `${column} = '${USERS.alice}'`)) === 0,
+  );
+}
+await refused(
+  "other customer cannot edit a profile",
+  bob,
+  `update public.profiles set full_name = 'x' where id = '${USERS.alice}'`,
+);
+await refused(
+  "customer cannot create their own role row",
+  bob,
+  `insert into public.user_roles (user_id, role) values ('${USERS.bob}', 'admin')`,
+);
+
+// ── admin tables: closed to customers and to an admin without 2FA ────
+for (const [who, actor] of [
+  ["customer", alice],
+  ["admin without 2FA", half],
+]) {
+  for (const table of ["admin_activity_log", "coupons", "order_internal_notes"]) {
+    check(`${who} reads nothing from ${table}`, (await count(actor, table)) === 0);
+  }
+  for (const table of ["mfa_recovery_codes", "auth_throttle"]) {
+    check(`${who} is denied ${table}`, (await count(actor, table)) === "denied");
+  }
+}
+check("admin without 2FA sees only their own profile", (await count(half, "profiles")) === 1);
+check("admin with 2FA sees every profile", (await count(admin, "profiles")) === 3);
+for (const [who, actor] of [
+  ["customer", alice],
+  ["admin with 2FA", admin],
+]) {
+  await refused(
+    `${who} cannot write the recovery codes`,
+    actor,
+    `insert into public.mfa_recovery_codes (user_id, code_hash) values ('${USERS.admin}', 'x')`,
+  );
+}
+
+// ── throttle counters ────────────────────────────────────────────────
+const server = { role: "service_role", claims: { role: "service_role" } };
+const consume = (bucket) => `select public.consume_rate_limit('${bucket}', 3, 60) as ok`;
+for (const [who, actor] of [
+  ["visitor", visitor],
+  ["customer", alice],
+  ["admin with 2FA", admin],
+]) {
+  // A SELECT affects no rows, so only an error proves it was refused.
+  const result = await run(actor, consume("test:bucket-a"));
+  check(`${who} cannot use the throttle function`, /permission denied/.test(result.error ?? ""));
+}
+const attempts = [];
+for (let i = 0; i < 4; i += 1) {
+  attempts.push((await run(server, consume("test:bucket-b"))).rows[0]?.ok);
+}
+check(
+  "server is allowed three tries, not a fourth",
+  `${attempts}` === "true,true,true,false",
+  `${attempts}`,
+);
+check(
+  "buckets are counted separately",
+  (await run(server, consume("test:bucket-c"))).rows[0]?.ok === true,
+);
+await db.exec(
+  "update public.auth_throttle set window_start = now() - interval '61 seconds' where bucket = 'test:bucket-b'",
+);
+check(
+  "the limit resets after its window",
+  (await run(server, consume("test:bucket-b"))).rows[0]?.ok === true,
+);
+
+// ── recovery codes and the server key ────────────────────────────────
+await allowed(
+  "server stores a recovery code hash",
+  server,
+  `insert into public.mfa_recovery_codes (user_id, code_hash) values ('${USERS.admin}', 'hash')`,
+);
+const spend = `update public.mfa_recovery_codes set used_at = now()
+  where user_id = '${USERS.admin}' and used_at is null returning id`;
+check("a recovery code can be spent", (await run(server, spend)).rows.length === 1);
+check("but only once", (await run(server, spend)).rows.length === 0);
+await allowed("server reads roles", server, "select role from public.user_roles");
+await allowed(
+  "server writes the security log",
+  server,
+  `insert into public.admin_activity_log (action, entity) values ('admin.login.failure', 'auth')`,
+);
+await refused("server cannot erase the log", server, "delete from public.admin_activity_log");
+
+// ── role and admin profile changes are logged ────────────────────────
+const logged = async (action) =>
+  (
+    await sql(`select count(*)::int as n from public.admin_activity_log where action = '${action}'`)
+  )[0].n;
+const before = await logged("role.changed");
+await allowed(
+  "server makes a customer an admin",
+  server,
+  `update public.user_roles set role = 'admin' where user_id = '${USERS.bob}'`,
+);
+await allowed(
+  "server removes it again",
+  server,
+  `update public.user_roles set role = 'customer' where user_id = '${USERS.bob}'`,
+);
+check("both role changes are logged", (await logged("role.changed")) === before + 2);
+const profileLogs = await logged("admin.profile.updated");
+await run(admin, `update public.profiles set full_name = 'Boss' where id = '${USERS.admin}'`);
+check(
+  "admin profile change is logged",
+  (await logged("admin.profile.updated")) === profileLogs + 1,
+);
+await run(alice, "update public.profiles set full_name = 'Alice B'");
+check(
+  "customer profile change is not logged",
+  (await logged("admin.profile.updated")) === profileLogs + 1,
 );
 
 // ── re-running keeps data and admin edits ────────────────────────────
