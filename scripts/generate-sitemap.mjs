@@ -9,9 +9,9 @@
  * signal at all — and any newly added route was silently missing.
  *
  * This script derives lastmod from the real on-disk modification time of
- * each route's source file, so Google sees a genuine change whenever the
- * page actually changes. Routes are derived from the route tree, so a new
- * page is picked up on the next build with no manual edit.
+ * each page's view file, so Google sees a genuine change whenever the
+ * page actually changes. A view file that is not listed below
+ * prints a warning, so a new page cannot be forgotten silently.
  *
  * Run automatically via `npm run build` (see package.json "prebuild").
  */
@@ -21,7 +21,7 @@ import { fileURLToPath } from "node:url";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, "..");
-const ROUTES_DIR = path.join(ROOT, "src", "routes");
+const VIEWS_DIR = path.join(ROOT, "src", "views");
 const OUT_FILE = path.join(ROOT, "public", "sitemap.xml");
 
 const CANONICAL_ORIGIN = "https://www.aipowerent.net";
@@ -33,7 +33,7 @@ const CANONICAL_ORIGIN = "https://www.aipowerent.net";
  * with marketing updates, so "weekly" is meaningless — use "monthly".
  */
 const PAGES = [
-  { file: "index.tsx", path: "/", priority: "1.0", changefreq: "weekly" },
+  { file: "home.tsx", path: "/", priority: "1.0", changefreq: "weekly" },
   { file: "services.tsx", path: "/services", priority: "0.9", changefreq: "monthly" },
   { file: "sla.tsx", path: "/sla", priority: "0.9", changefreq: "monthly" },
   { file: "contact.tsx", path: "/contact", priority: "0.8", changefreq: "monthly" },
@@ -52,12 +52,6 @@ const PAGES = [
   { file: "clients.tsx", path: "/clients", priority: "0.7", changefreq: "monthly" },
 ];
 
-// Excluded on purpose:
-//   $.tsx       — splat 404, returns HTTP 404 + noindex
-//   __root.tsx  — layout only, not an indexable URL
-//   README.md   — documentation
-const EXCLUDED = new Set(["$.tsx", "__root.tsx", "README.md"]);
-
 function toIsoDate(filePath) {
   const { mtimeMs } = fs.statSync(filePath);
   // W3C datetime format, date only — Google accepts YYYY-MM-DD.
@@ -65,11 +59,11 @@ function toIsoDate(filePath) {
 }
 
 const pageEntries = PAGES.map((page) => {
-  const abs = path.join(ROUTES_DIR, page.file);
+  const abs = path.join(VIEWS_DIR, page.file);
 
   if (!fs.existsSync(abs)) {
     throw new Error(
-      `[sitemap] Route file missing for ${page.path}: ${page.file}. ` +
+      `[sitemap] View file missing for ${page.path}: ${page.file}. ` +
         `Sitemap generation aborted so a broken sitemap is never published.`,
     );
   }
@@ -97,15 +91,15 @@ const serverEntries = serverSlugs.map(
 );
 const entries = [...pageEntries, ...serverEntries];
 
-// Guard: warn if a route file exists on disk but is not in PAGES, so new
+// Guard: warn if a view file exists on disk but is not in PAGES, so new
 // pages cannot be silently omitted from the sitemap.
-const onDisk = fs.readdirSync(ROUTES_DIR).filter((f) => f.endsWith(".tsx") && !EXCLUDED.has(f));
+const onDisk = fs.readdirSync(VIEWS_DIR).filter((f) => f.endsWith(".tsx"));
 const listed = new Set(PAGES.map((p) => p.file));
 const missing = onDisk.filter((f) => !listed.has(f));
 
 if (missing.length > 0) {
   console.warn(
-    `[sitemap] WARNING — these route files are NOT in the sitemap: ${missing.join(", ")}\n` +
+    `[sitemap] WARNING — these view files are NOT in the sitemap: ${missing.join(", ")}\n` +
       `[sitemap] Add them to PAGES in scripts/generate-sitemap.mjs to avoid losing crawl signal.`,
   );
 }

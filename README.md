@@ -50,12 +50,6 @@ Set them in `.env.local` locally and in Vercel project settings for production. 
 | `src/lib/catalog.ts` | The only way components read the catalog (database in Phase 4) |
 | `next.config.ts` | Security headers and caching |
 
-## Previous TanStack version
-
-Kept until the Next.js version is approved: `src/routes/`, `src/router.tsx`, `src/server.ts`,
-`src/start.ts`, the matching files directly under `src/components/`, `vite.config.ts` and
-`tsconfig.legacy.json`. Run it with `npm run legacy:dev`. New work does not go there.
-
 ## Forms
 
 The contact form has no backend yet. It prepares the enquiry and the visitor sends it by WhatsApp or email.

@@ -11,14 +11,7 @@ node_modules
 dist
 dist-ssr
 .output
-.vinxi
-.tanstack/**
-.nitro
 *.local
-
-# Wrangler / Cloudflare
-.wrangler/
-.dev.vars
 
 # Editor directories and files
 .vscode/*
@@ -34,9 +27,8 @@ dist-ssr
 # Vercel (build artifacts — must not be committed)
 .vercel
 
-# Bun lockfiles (we use npm)
+# npm is the only package manager
 bun.lock
-bunfig.toml
 
 # Secrets — only the example file may be committed
 .env

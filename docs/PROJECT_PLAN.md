@@ -102,7 +102,7 @@ Left for before or during Phase 8:
 - [ ] Confirm the phone speed gain with Lighthouse on an idle machine or the Vercel preview (the local test machine was too slow to give reliable numbers).
 - [x] Colour contrast meets WCAG AA on every page in light and dark themes; heading order on `/services` fixed; favicon, logo and partner images compressed; correctly sized app icons added.
 - [ ] Deeper move of the older pages onto shared section and card components.
-- [ ] After approval, delete the TanStack and Lovable files and their packages.
+- [x] TanStack and Lovable files and their packages deleted (on `phase-2-supabase`).
 
 ## Phase 2 — Supabase database
 

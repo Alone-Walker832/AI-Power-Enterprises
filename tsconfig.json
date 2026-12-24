@@ -8,18 +8,7 @@
     ".next/dev/types/**/*.ts"
   ],
   "exclude": [
-    "node_modules",
-    "src/routes",
-    "src/router.tsx",
-    "src/routeTree.gen.ts",
-    "src/server.ts",
-    "src/start.ts",
-    "src/components/HomePage.tsx",
-    "src/components/Navbar.tsx",
-    "src/components/Footer.tsx",
-    "src/components/NotFound.tsx",
-    "src/components/AIChatbot.tsx",
-    "vite.config.ts"
+    "node_modules"
   ],
   "compilerOptions": {
     "target": "ES2022",
