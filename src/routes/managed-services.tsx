@@ -89,7 +89,7 @@ const managedFaqs = [
   {
     question: "Do you offer resident engineering services?",
     answer:
-      "Yes. We deploy dedicated on-site engineers for continuous support and maintenance, backed by our regional technical hubs and escalation teams.",
+      "Yes. We deploy dedicated on-site engineers for continuous support and maintenance, backed by our regional offices and escalation teams.",
   },
   {
     question: "How do you handle incident escalation?",
@@ -103,7 +103,7 @@ const managedFaqs = [
   {
     question: "Where does AI Power Enterprises deliver managed IT services in Pakistan?",
     answer:
-      "AI Power Enterprises is headquartered in Karachi and delivers managed IT services from 8 technical hubs nationwide — Karachi (Head Office), Islamabad, Lahore, Multan, Faisalabad, Peshawar, Gilgit and Quetta.",
+      "AI Power Enterprises has its Head Office in Karachi and delivers managed IT services from our 3 offices — Karachi (Head Office), Islamabad and Lahore.",
   },
 ];
 
@@ -325,7 +325,7 @@ function ManagedServicesPage() {
                 {[
                   { icon: Headset, label: "24/7 × 365 helpdesk" },
                   { icon: Clock, label: "30-minute response" },
-                  { icon: MapPin, label: "8 hubs nationwide" },
+                  { icon: MapPin, label: "3 offices nationwide" },
                 ].map(({ icon: Icon, label }) => (
                   <li key={label} className="inline-flex items-center gap-1.5">
                     <Icon className="size-3.5 text-hero-accent" aria-hidden="true" />
@@ -361,7 +361,7 @@ function ManagedServicesPage() {
                   icon: Headset,
                 },
                 { value: "30 min", label: "Response Time", icon: Clock },
-                { value: "8 hubs", label: "Nationwide Reach", icon: MapPin },
+                { value: "3 offices", label: "Nationwide Reach", icon: MapPin },
                 { value: "100+", label: "IT Professionals", icon: Users },
               ].map((stat) => (
                 <motion.div
@@ -529,7 +529,7 @@ function ManagedServicesPage() {
                 value: "24/7 × 365",
                 label: "Support Coverage",
               },
-              { icon: MapPin, value: "8 hubs", label: "Onsite Reach" },
+              { icon: MapPin, value: "3 offices", label: "Onsite Reach" },
             ].map((item, idx) => (
               <motion.div
                 key={item.label}

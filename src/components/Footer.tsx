@@ -16,7 +16,7 @@ import {
 import {
   company,
   navLinks,
-  hubs,
+  offices,
   serviceNavLinks,
   social,
   telLink,
@@ -70,7 +70,7 @@ function FooterLink({ to, hash, label }: { to: string; hash?: string; label: str
 export function Footer() {
   const year = new Date().getFullYear();
   const safeServiceLinks = serviceNavLinks ?? [];
-  const safeHubs = hubs ?? [];
+  const safeOffices = offices ?? [];
 
   // Merge companyLinks with any remaining navLinks (excluding Home, dupes)
   const remainingNavLinks = (navLinks ?? []).filter(
@@ -253,18 +253,18 @@ export function Footer() {
               </li>
             </ul>
 
-            {/* Hub cities */}
-            {safeHubs.length > 0 && (
+            {/* Office cities */}
+            {safeOffices.length > 0 && (
               <div className="mt-6">
                 <h4 className="flex items-center justify-center gap-2 text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground md:justify-start">
                   <Building2 className="size-3" aria-hidden="true" />
-                  Onsite Coverage
+                  Our Offices
                 </h4>
                 <ul className="mt-2.5 flex flex-wrap justify-center gap-1.5 md:justify-start">
-                  {safeHubs.map((hub) => (
-                    <li key={hub.city}>
+                  {safeOffices.map((office) => (
+                    <li key={office.city}>
                       <span className="inline-block rounded-full border border-border/60 bg-muted/40 px-2.5 py-0.5 text-[11px] font-medium text-muted-foreground transition-colors hover:border-primary/30 hover:bg-primary/10 hover:text-primary">
-                        {hub.city}
+                        {office.city}
                       </span>
                     </li>
                   ))}
@@ -297,7 +297,7 @@ export function Footer() {
               <span className="text-border">·</span>
             </li>
             <li className="inline-flex items-center gap-1.5">
-              <MapPin className="size-3.5 text-primary" aria-hidden="true" />8 Hubs
+              <MapPin className="size-3.5 text-primary" aria-hidden="true" />3 Offices
             </li>
             <li className="hidden sm:inline-flex items-center gap-1.5" aria-hidden="true">
               <span className="text-border">·</span>

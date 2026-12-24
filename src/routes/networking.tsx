@@ -95,7 +95,7 @@ const networkingFaqs = [
   {
     question: "What is the SLA response time for network support?",
     answer:
-      "Our contractual SLA commitment is a 30-minute initial response, 24/7 × 365 coverage, with part replacement within 4 working hours and onsite intervention across our 8 national hubs.",
+      "Our contractual SLA commitment is a 30-minute initial response, 24/7 × 365 coverage, with part replacement within 4 working hours and onsite intervention from our 3 offices.",
   },
   {
     question: "Can you support existing networks not installed by you?",
@@ -104,7 +104,7 @@ const networkingFaqs = [
   {
     question: "Where does AI Power Enterprises provide networking services in Pakistan?",
     answer:
-      "AI Power Enterprises is headquartered in Karachi and installs and supports networking infrastructure from 8 technical hubs nationwide — Karachi (Head Office), Islamabad, Lahore, Multan, Faisalabad, Peshawar, Gilgit and Quetta.",
+      "AI Power Enterprises has its Head Office in Karachi and installs and supports networking infrastructure from our 3 offices — Karachi (Head Office), Islamabad and Lahore.",
   },
 ];
 
@@ -347,7 +347,7 @@ function NetworkingPage() {
                 {[
                   { icon: Cable, label: "Fluke-certified cabling" },
                   { icon: ShieldCheck, label: "Next-gen firewall" },
-                  { icon: MapPin, label: "8 hubs nationwide" },
+                  { icon: MapPin, label: "3 offices nationwide" },
                 ].map(({ icon: Icon, label }) => (
                   <li key={label} className="inline-flex items-center gap-1.5">
                     <Icon className="size-3.5 text-hero-accent" aria-hidden="true" />
@@ -388,7 +388,7 @@ function NetworkingPage() {
                   label: "Network support",
                   icon: Headset,
                 },
-                { value: "8 hubs", label: "Nationwide install", icon: MapPin },
+                { value: "3 offices", label: "Nationwide install", icon: MapPin },
               ].map((stat) => (
                 <motion.div
                   key={stat.label}
@@ -556,7 +556,7 @@ function NetworkingPage() {
                 value: "4 hours",
               },
               { icon: Headset, label: "Support Coverage", value: "24/7 × 365" },
-              { icon: MapPin, label: "Onsite Reach", value: "8 hubs" },
+              { icon: MapPin, label: "Onsite Reach", value: "3 offices" },
             ].map((item, idx) => (
               <motion.div
                 key={item.label}

@@ -28,7 +28,7 @@ import { Button } from "@/components/ui/button";
 import {
   clientCategories,
   clients,
-  hubs,
+  offices,
   partners,
   company,
   siteConfig,
@@ -247,7 +247,7 @@ function ClientsPage() {
     },
     { icon: Building2, value: "8", label: "Industry Sectors" },
     { icon: Award, value: `${partners.length}`, label: "Global Partners" },
-    { icon: MapPin, value: `${hubs.length}`, label: "Nationwide Hubs" },
+    { icon: MapPin, value: `${offices.length}`, label: "Nationwide Offices" },
   ];
 
   return (
@@ -628,14 +628,14 @@ function ClientsPage() {
               Nationwide <span className="text-gradient">Support Infrastructure</span>
             </h2>
             <p className="mt-3 text-sm text-muted-foreground sm:text-base">
-              Eight technical hubs delivering onsite intervention across Pakistan.
+              Three offices delivering onsite intervention across Pakistan.
             </p>
           </div>
 
-          <div className="mt-8 grid gap-4 sm:mt-10 sm:grid-cols-2 lg:grid-cols-4">
-            {hubs.map((hub, index) => (
+          <div className="mt-8 grid gap-4 sm:mt-10 sm:grid-cols-2 lg:grid-cols-3">
+            {offices.map((office, index) => (
               <motion.div
-                key={hub.city}
+                key={office.city}
                 initial={{ opacity: 0, scale: 0.96 }}
                 whileInView={{ opacity: 1, scale: 1 }}
                 viewport={{ once: true }}
@@ -643,8 +643,8 @@ function ClientsPage() {
                 className="glass-card rounded-xl border border-border/60 p-5 text-center shadow-sm transition-all hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-lg"
               >
                 <MapPin className="mx-auto size-5 text-primary" aria-hidden="true" />
-                <p className="mt-3 font-display text-lg font-semibold">{hub.city}</p>
-                <p className="text-sm text-muted-foreground">{hub.role}</p>
+                <p className="mt-3 font-display text-lg font-semibold">{office.city}</p>
+                <p className="text-sm text-muted-foreground">{office.role}</p>
               </motion.div>
             ))}
           </div>

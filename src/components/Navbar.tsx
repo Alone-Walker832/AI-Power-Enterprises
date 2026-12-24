@@ -327,7 +327,7 @@ function ServicesDropdown({ pathname }: { pathname: string }) {
                   Initial response
                 </li>
                 <li className="flex items-center gap-1.5">
-                  <MapPin className="size-3.5 shrink-0" />8 hubs nationwide
+                  <MapPin className="size-3.5 shrink-0" />3 offices nationwide
                 </li>
               </ul>
 

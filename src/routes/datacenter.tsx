@@ -97,12 +97,12 @@ const datacenterFaqs = [
   },
   {
     question: "What is the SLA for data centre support?",
-    answer: `Our contractual SLA commitment is a 30-minute initial response, 24/7 × 365 coverage, with part replacement within 4 working hours and onsite intervention across 8 national hubs. Contact ${company.phone} for details.`,
+    answer: `Our contractual SLA commitment is a 30-minute initial response, 24/7 × 365 coverage, with part replacement within 4 working hours and onsite intervention from our 3 offices. Contact ${company.phone} for details.`,
   },
   {
     question: "Where does AI Power Enterprises provide data centre solutions in Pakistan?",
     answer:
-      "AI Power Enterprises is headquartered in Karachi and delivers data centre design, build and operations from 8 technical hubs nationwide — Karachi (Head Office), Islamabad, Lahore, Multan, Faisalabad, Peshawar, Gilgit and Quetta.",
+      "AI Power Enterprises has its Head Office in Karachi and delivers data centre design, build and operations from our 3 offices — Karachi (Head Office), Islamabad and Lahore.",
   },
 ];
 
@@ -310,7 +310,7 @@ function DataCentrePage() {
           chips={[
             { icon: <Layers className="size-3.5" />, label: "TIA-942 design" },
             { icon: <Activity className="size-3.5" />, label: "DCIM monitoring" },
-            { icon: <MapPin className="size-3.5" />, label: "8 hubs nationwide" },
+            { icon: <MapPin className="size-3.5" />, label: "3 offices nationwide" },
           ]}
           actions={
             <>
@@ -340,7 +340,7 @@ function DataCentrePage() {
                 },
                 { value: "30 min", label: "Initial Response", icon: Clock },
                 { value: "TIA-942", label: "Design Standard", icon: Layers },
-                { value: "8 hubs", label: "Nationwide Reach", icon: MapPin },
+                { value: "3 offices", label: "Nationwide Reach", icon: MapPin },
               ].map((stat, i) => (
                 <motion.div
                   key={stat.label}
@@ -499,7 +499,7 @@ function DataCentrePage() {
                 value: "4 hours",
               },
               { icon: Headset, label: "Coverage", value: "24/7 × 365" },
-              { icon: MapPin, label: "Onsite Reach", value: "8 hubs" },
+              { icon: MapPin, label: "Onsite Reach", value: "3 offices" },
             ].map((item, idx) => (
               <motion.div
                 key={item.label}

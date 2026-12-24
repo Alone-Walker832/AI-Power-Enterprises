@@ -71,32 +71,28 @@ const serviceWords = [
 const AnimatedCounter = ({ value, label }: { value: string; label: string }) => {
   const ref = useRef<HTMLDivElement>(null);
   const inView = useInView(ref, { once: true, margin: "-40px" });
-  const [count, setCount] = useState(0);
+  // Only plain figures ("100+", "8", "30 Mins") animate. Anything else, such as
+  // "24/7 × 365", is shown exactly as written.
+  const [, digits, suffix] = value.match(/^(\d+)(\D*)$/) ?? [];
+  const [count, setCount] = useState<number | null>(null);
 
   useEffect(() => {
-    if (inView) {
-      const num = parseInt(value.replace(/[^0-9]/g, ""));
-      if (isNaN(num)) return;
-      const duration = 1500;
-      const startTime = performance.now();
-      const update = (time: number) => {
-        const progress = Math.min((time - startTime) / duration, 1);
-        setCount(Math.floor(progress * num));
-        if (progress < 1) requestAnimationFrame(update);
-      };
-      requestAnimationFrame(update);
-    }
-  }, [inView, value]);
+    if (!inView || !digits) return;
+    const target = Number(digits);
+    const duration = 1500;
+    const startTime = performance.now();
+    let frame = requestAnimationFrame(function update(time: number) {
+      const progress = Math.min(Math.max((time - startTime) / duration, 0), 1);
+      setCount(Math.floor(progress * target));
+      if (progress < 1) frame = requestAnimationFrame(update);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [inView, digits]);
 
-  const display = value.includes("+")
-    ? `${count}+`
-    : value.includes("min")
-      ? `${count} min`
-      : `${count}`;
   return (
     <div ref={ref} className="text-center">
       <p className="font-display text-2xl font-bold text-primary lg:text-3xl transition-all">
-        {inView ? display : "0"}
+        {count === null ? value : `${count}${suffix}`}
       </p>
       <p className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
         {label}
@@ -213,14 +209,19 @@ const sectors = [
 ];
 
 // ─── Floating Particles ──────────────────────────────────────────
+// Seeded values so server and browser render identical particles.
+const seeded = (seed: number) => {
+  const x = Math.sin(seed * 12.9898) * 43758.5453;
+  return Math.round((x - Math.floor(x)) * 1000) / 1000;
+};
 const particles = Array.from({ length: 20 }, (_, i) => ({
   id: i,
-  x: Math.random() * 100,
-  y: Math.random() * 100,
-  size: 2 + Math.random() * 4,
-  duration: 12 + Math.random() * 20,
-  delay: Math.random() * 8,
-  opacity: 0.1 + Math.random() * 0.2,
+  x: seeded(i + 1) * 100,
+  y: seeded(i + 101) * 100,
+  size: 2 + seeded(i + 201) * 4,
+  duration: 12 + seeded(i + 301) * 20,
+  delay: seeded(i + 401) * 8,
+  opacity: 0.1 + seeded(i + 501) * 0.2,
 }));
 
 // ─── Icon mapping for pillars ────────────────────────────────────
@@ -427,8 +428,8 @@ export default function HomePage() {
             {/* ─── RIGHT COLUMN (Image + Floating Badges) ─── */}
             <div className="relative flex flex-col items-center justify-center gap-3">
               <motion.div
-                initial={{ opacity: 0, scale: 0.96 }}
-                animate={{ opacity: 1, scale: 1 }}
+                initial={{ scale: 0.96 }}
+                animate={{ scale: 1 }}
                 transition={{ duration: 0.7, delay: 0.15, ease: "easeOut" }}
                 className="relative flex items-center justify-center w-full max-w-md lg:max-w-full"
               >
@@ -438,7 +439,7 @@ export default function HomePage() {
                   whileHover={{ scale: 1.02, transition: { duration: 0.3 } }}
                 >
                   <div className="relative w-full pt-[75%] sm:pt-[66%] lg:pt-[56%]">
-                    <AnimatePresence mode="wait">
+                    <AnimatePresence mode="wait" initial={false}>
                       <motion.img
                         key={currentServiceImage}
                         src={currentServiceImage}
@@ -451,7 +452,7 @@ export default function HomePage() {
                           opacity: { duration: 0.4, ease: "easeInOut" },
                           scale: { duration: 0.4, ease: "easeInOut" },
                         }}
-                        loading="lazy"
+                        fetchPriority="high"
                         decoding="async"
                       />
                     </AnimatePresence>
@@ -500,7 +501,7 @@ export default function HomePage() {
                 {[
                   { icon: Clock, value: "30 min", label: "Response" },
                   { icon: Headset, value: "24/7", label: "Support" },
-                  { icon: ShieldCheck, value: "8 hubs", label: "Nationwide" },
+                  { icon: ShieldCheck, value: "3 offices", label: "Nationwide" },
                 ].map((item) => (
                   <div
                     key={item.label}

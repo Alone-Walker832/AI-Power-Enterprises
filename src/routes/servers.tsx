@@ -99,7 +99,7 @@ const serversFaqs = [
   {
     question: "Where does AI Power Enterprises provide server and compute support in Pakistan?",
     answer:
-      "AI Power Enterprises is headquartered in Karachi and deploys and supports enterprise servers from 8 technical hubs nationwide — Karachi (Head Office), Islamabad, Lahore, Multan, Faisalabad, Peshawar, Gilgit and Quetta.",
+      "AI Power Enterprises has its Head Office in Karachi and deploys and supports enterprise servers from our 3 offices — Karachi (Head Office), Islamabad and Lahore.",
   },
 ];
 
@@ -574,7 +574,7 @@ function ServersPage() {
               value: "4 working hours",
             },
             { icon: Headset, label: "Coverage", value: "24/7 × 365" },
-            { icon: MapPin, label: "Onsite Reach", value: "8 hubs" },
+            { icon: MapPin, label: "Onsite Reach", value: "3 offices" },
           ].map((item, idx) => (
             <motion.div
               key={item.label}

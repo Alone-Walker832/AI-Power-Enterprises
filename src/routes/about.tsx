@@ -38,7 +38,7 @@ import {
   metrics,
   mission,
   vision,
-  hubs,
+  offices,
   partners,
   siteConfig,
   breadcrumbSchema,
@@ -79,7 +79,7 @@ const aboutFaqs = [
   },
   {
     question: "Where is AI Power Enterprises based?",
-    answer: `Our head office is in Karachi at ${company.address}. We operate regional technical hubs in Islamabad and Lahore, with field support across Multan, Faisalabad, Peshawar, Gilgit and Quetta.`,
+    answer: `Our head office is in Karachi at ${company.address}. We have offices in Islamabad and Lahore, with field support across Multan, Faisalabad, Peshawar, Gilgit and Quetta.`,
   },
   {
     question: "What industries do you serve?",
@@ -94,7 +94,7 @@ const aboutFaqs = [
   {
     question: "What makes AI Power Enterprises different?",
     answer:
-      "We combine multi-vendor engineering expertise, a disciplined 6-step implementation methodology, nationwide onsite coverage from 8 hubs, and contractual 30-minute SLA commitments — with a customer-centric approach focused on long-term partnerships rather than one-time deals.",
+      "We combine multi-vendor engineering expertise, a disciplined 6-step implementation methodology, nationwide onsite coverage from 3 offices, and contractual 30-minute SLA commitments — with a customer-centric approach focused on long-term partnerships rather than one-time deals.",
   },
   {
     question: "How can we start working with AI Power Enterprises?",
@@ -103,7 +103,7 @@ const aboutFaqs = [
   {
     question: "What cities does AI Power Enterprises serve in Pakistan?",
     answer:
-      "AI Power Enterprises is headquartered in Karachi at Shahrah-e-Faisal and operates regional technical hubs in Islamabad and Lahore, with field support hubs in Multan, Faisalabad, Peshawar, Gilgit and Quetta — giving us nationwide coverage across 8 cities.",
+      "AI Power Enterprises has its Head Office in Karachi at Shahrah-e-Faisal and offices in Islamabad and Lahore, with field support in Multan, Faisalabad, Peshawar, Gilgit and Quetta — giving us nationwide coverage.",
   },
 ];
 
@@ -249,7 +249,7 @@ function AboutPage() {
                 {[
                   { icon: ShieldCheck, label: "Multi-vendor certified" },
                   { icon: Clock, label: "30-min SLA response" },
-                  { icon: MapPin, label: "8 hubs nationwide" },
+                  { icon: MapPin, label: "3 offices nationwide" },
                 ].map(({ icon: Icon, label }) => (
                   <li key={label} className="inline-flex items-center gap-1.5">
                     <Icon className="size-3.5 text-hero-accent" aria-hidden="true" />
@@ -517,17 +517,17 @@ function AboutPage() {
             Nationwide Footprint
           </Badge>
           <h2 className="font-display text-2xl font-bold sm:text-3xl lg:text-4xl">
-            <span className="text-gradient">8 Technical Hubs</span> Across Pakistan
+            <span className="text-gradient">3 Offices</span> Across Pakistan
           </h2>
           <p className="mt-3 text-sm text-muted-foreground sm:text-base">
             Onsite intervention and field support wherever your operations are located.
           </p>
         </div>
 
-        <div className="mt-8 grid gap-3 sm:mt-10 sm:grid-cols-2 lg:grid-cols-4">
-          {hubs.map((hub, idx) => (
+        <div className="mt-8 grid gap-3 sm:mt-10 sm:grid-cols-2 lg:grid-cols-3">
+          {offices.map((office, idx) => (
             <motion.div
-              key={hub.city}
+              key={office.city}
               initial={{ opacity: 0, y: 12 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
@@ -538,8 +538,8 @@ function AboutPage() {
                 <MapPin className="size-4" aria-hidden="true" />
               </span>
               <div className="min-w-0">
-                <p className="font-display text-sm font-semibold sm:text-base">{hub.city}</p>
-                <p className="text-xs text-muted-foreground sm:text-sm">{hub.role}</p>
+                <p className="font-display text-sm font-semibold sm:text-base">{office.city}</p>
+                <p className="text-xs text-muted-foreground sm:text-sm">{office.role}</p>
               </div>
             </motion.div>
           ))}

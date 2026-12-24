@@ -107,7 +107,7 @@ const servicesFaqs = [
   {
     question: "Where are you located and which cities do you cover?",
     answer:
-      "Our head office is in Karachi with regional technical hubs in Islamabad and Lahore, plus field support across Multan, Faisalabad, Peshawar, Gilgit and Quetta.",
+      "Our head office is in Karachi with offices in Islamabad and Lahore, plus field support across Multan, Faisalabad, Peshawar, Gilgit and Quetta.",
   },
   {
     question: "How do I request a quote or site assessment?",
@@ -374,7 +374,7 @@ function ServicesPage() {
                 {[
                   { icon: Clock, label: "30-min SLA response" },
                   { icon: ShieldCheck, label: "24/7 × 365 support" },
-                  { icon: MapPin, label: "8 hubs nationwide" },
+                  { icon: MapPin, label: "3 offices nationwide" },
                 ].map(({ icon: Icon, label }) => (
                   <li key={label} className="inline-flex items-center gap-1.5">
                     <Icon className="size-3.5 text-hero-accent" aria-hidden="true" />
@@ -904,7 +904,7 @@ function ServicesPage() {
             {
               icon: Headset,
               title: "Nationwide Presence",
-              desc: "Head office in Karachi plus 8 hubs across Pakistan — onsite intervention wherever you operate.",
+              desc: "Head Office in Karachi plus offices in Islamabad and Lahore — onsite intervention wherever you operate.",
             },
             {
               icon: Award,

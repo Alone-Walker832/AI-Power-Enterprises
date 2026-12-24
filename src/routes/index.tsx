@@ -7,7 +7,7 @@ import { company, siteConfig, services } from "@/data/companyData";
 // Only the LCP image gets a preload hint. The other two marquee tiles
 // sit far below the fold and were previously preloaded at low priority,
 // which still cost ~107 KB of bandwidth before first paint.
-import heroDatacenter from "../assets/hero-datacenter.jpg?url";
+import heroSla from "../assets/hero-sla.jpg?url";
 
 // ═══════════════════════════════════════════════════════════════════
 // PAGE-LEVEL SEO CONSTANTS
@@ -16,7 +16,7 @@ const PAGE_PATH = "/";
 const PAGE_URL = `${siteConfig.url}${PAGE_PATH}`;
 const PAGE_TITLE = "Enterprise IT Services in Pakistan | AI Power Enterprises";
 const PAGE_DESCRIPTION =
-  "Enterprise IT infrastructure, servers, storage, networking, IP CCTV and 24/7 SLA support across Pakistan. 8 hubs, 30-minute response.";
+  "Enterprise IT infrastructure, servers, storage, networking, IP CCTV and 24/7 SLA support across Pakistan. 3 offices, 30-minute response.";
 const PAGE_KEYWORDS = [
   "IT services Pakistan",
   "enterprise IT Karachi",
@@ -208,13 +208,13 @@ export const Route = createFileRoute("/")({
       { rel: "canonical", href: PAGE_URL },
 
       // ─── LCP hero preloading ───────────────────────────────────
-      // The datacenter shot is the LCP element on the homepage, so it
+      // The SLA shot (first hero slide) is the LCP element on the homepage, so it
       // is the ONLY image worth preloading. The other two are decorative
       // marquee tiles far below the fold; preloading them previously
       // burned ~107 KB of bandwidth before first paint.
       {
         rel: "preload",
-        href: heroDatacenter,
+        href: heroSla,
         as: "image",
         fetchPriority: "high",
       },

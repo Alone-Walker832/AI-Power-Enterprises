@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { motion } from "motion/react";
+import { toast } from "sonner";
 import type { LucideIcon } from "lucide-react";
 import {
   CheckCircle2,
@@ -37,6 +38,8 @@ import {
   company,
   servicePriorities,
   whatsappLink,
+  whatsappLinkWith,
+  mailtoLink,
   telLink,
   siteConfig,
   breadcrumbSchema,
@@ -97,7 +100,7 @@ const contactFaqs = [
   },
   {
     question: "What is your office address in Karachi?",
-    answer: `Our head office is at ${company.address}. Regional technical hubs operate from Islamabad and Lahore, with field support across Multan, Faisalabad, Peshawar, Gilgit and Quetta.`,
+    answer: `Our head office is at ${company.address}. We also have offices in Islamabad and Lahore, with field support across Multan, Faisalabad, Peshawar, Gilgit and Quetta.`,
   },
   {
     question: "Can I speak to someone urgently for an outage?",
@@ -106,7 +109,7 @@ const contactFaqs = [
   {
     question: "Do you support clients outside Karachi?",
     answer:
-      "Yes. We provide nationwide coverage through our regional technical hubs and field support teams — including overseas remote support for select engagements.",
+      "Yes. We provide nationwide coverage through our offices and field support teams — including overseas remote support for select engagements.",
   },
   {
     question: "Which email should I use for sales vs general enquiries?",
@@ -254,8 +257,9 @@ function ContactInfoCard({
       await navigator.clipboard.writeText(copyValue);
       setCopied(true);
       setTimeout(() => setCopied(false), 1800);
+      toast.success(`${title} copied`);
     } catch {
-      /* clipboard unavailable */
+      toast.error("Could not copy. Please select and copy the text.");
     }
   };
 
@@ -340,9 +344,19 @@ function ContactPage() {
     setErrors(validation);
     if (Object.keys(validation).length === 0) {
       setSubmitted(true);
-      setForm(emptyForm);
+      toast.info("One more step: send your enquiry by WhatsApp or email.");
     }
   };
+
+  const enquiry = [
+    "New service request (website)",
+    `Name: ${form.name.trim()}`,
+    `Company: ${form.company.trim()}`,
+    `Email: ${form.email.trim()}`,
+    `Phone: ${form.phone.trim()}`,
+    `Service priority: ${form.priority}`,
+    `Message: ${form.message.trim()}`,
+  ].join("\n");
 
   return (
     <>
@@ -373,7 +387,7 @@ function ContactPage() {
               {[
                 { icon: Clock, label: "1-hour business response" },
                 { icon: ShieldCheck, label: "30-min SLA response" },
-                { icon: MapPin, label: "8 hubs nationwide" },
+                { icon: MapPin, label: "3 offices nationwide" },
               ].map(({ icon: Icon, label }) => (
                 <li key={label} className="inline-flex items-center gap-1.5">
                   <Icon className="size-3.5 text-hero-accent" aria-hidden="true" />
@@ -431,24 +445,46 @@ function ContactPage() {
                   className="rounded-xl border border-primary/40 bg-accent p-6 text-center"
                 >
                   <CheckCircle2 className="mx-auto size-10 text-primary" aria-hidden="true" />
-                  <p className="mt-3 font-display text-lg font-semibold">Request received</p>
+                  <p className="mt-3 font-display text-lg font-semibold">
+                    Your enquiry is ready to send
+                  </p>
                   <p className="mt-1 text-sm text-muted-foreground">
-                    Our team will contact you within one business hour. For urgent issues, call the
-                    24/7 SLA desk.
+                    It has not been sent yet. Choose WhatsApp or email below, then press send in the
+                    app that opens.
                   </p>
                   <div className="mt-5 flex flex-col justify-center gap-2 sm:flex-row">
-                    <Button
-                      variant="outline"
-                      onClick={() => setSubmitted(false)}
-                      className="w-full sm:w-auto"
-                    >
-                      Send another request
-                    </Button>
                     <Button asChild className="w-full sm:w-auto">
-                      <a href={telLink()}>
-                        <Phone className="mr-1.5 size-4" aria-hidden="true" />
-                        Call SLA Desk
+                      <a href={whatsappLinkWith(enquiry)} target="_blank" rel="noopener noreferrer">
+                        <MessageCircle className="mr-1.5 size-4" aria-hidden="true" />
+                        Send via WhatsApp
                       </a>
+                    </Button>
+                    <Button asChild variant="outline" className="w-full sm:w-auto">
+                      <a
+                        href={mailtoLink(
+                          company.emails.sales,
+                          `Service request: ${form.priority}`,
+                          enquiry,
+                        )}
+                      >
+                        <Mail className="mr-1.5 size-4" aria-hidden="true" />
+                        Send via Email
+                      </a>
+                    </Button>
+                  </div>
+                  <div className="mt-4 flex flex-col justify-center gap-2 sm:flex-row">
+                    <Button variant="ghost" size="sm" onClick={() => setSubmitted(false)}>
+                      Edit details
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => {
+                        setForm(emptyForm);
+                        setSubmitted(false);
+                      }}
+                    >
+                      Start a new request
                     </Button>
                   </div>
                 </motion.div>
@@ -595,7 +631,7 @@ function ContactPage() {
                       information.
                     </p>
                     <Button type="submit" size="lg" className="w-full sm:w-auto">
-                      Submit Request
+                      Continue
                       <ArrowRight className="ml-2 size-4" aria-hidden="true" />
                     </Button>
                   </div>
@@ -682,8 +718,8 @@ function ContactPage() {
               </CardTitle>
             </CardHeader>
             <CardContent className="text-sm text-muted-foreground">
-              Nationwide service coverage through 8 regional technical hubs, plus overseas remote
-              support for select engagements.
+              Nationwide service coverage from our 3 offices, plus overseas remote support for
+              select engagements.
             </CardContent>
           </Card>
         </div>

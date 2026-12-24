@@ -29,7 +29,9 @@ export function TopHeader() {
 
           <span className="hidden sm:flex items-center gap-1 sm:gap-1.5 text-slate-300 text-[10px] sm:text-sm">
             <MapPin className="size-3 sm:size-3.5 shrink-0" />
-            <span className="whitespace-nowrap">{company.addressParts.city}, {company.addressParts.countryName}</span>
+            <span className="whitespace-nowrap">
+              {company.addressParts.city}, {company.addressParts.countryName}
+            </span>
           </span>
         </div>
       </div>

@@ -86,10 +86,9 @@ export const company = {
 export const telLink = (num: string = company.phone): string => `tel:+${digitsOnly(num)}`;
 
 export const mailtoLink = (email: string, subject?: string, body?: string): string => {
-  const params = new URLSearchParams();
-  if (subject) params.set("subject", subject);
-  if (body) params.set("body", body);
-  const q = params.toString();
+  const q = Object.entries({ subject, body })
+    .flatMap(([key, value]) => (value ? [`${key}=${encodeURIComponent(value)}`] : []))
+    .join("&");
   return `mailto:${email}${q ? `?${q}` : ""}`;
 };
 
@@ -377,19 +376,24 @@ export const partners = [
   },
 ];
 
-// ─── Nationwide Hubs ──────────────────────────────────────────────
-export const hubs = [
+// ─── Offices ──────────────────────────────────────────────────────
+// Exactly three offices. Only the Head Office street address is known (company.address);
+// the Islamabad and Lahore addresses are to be confirmed with the client.
+export const offices = [
   { city: "Karachi", role: "Head Office & Command Centre" },
-  { city: "Islamabad", role: "Regional Technical Hub" },
-  { city: "Lahore", role: "Regional Technical Hub" },
-  { city: "Multan", role: "Field Support Hub" },
-  { city: "Faisalabad", role: "Field Support Hub" },
-  { city: "Peshawar", role: "Field Support Hub" },
-  { city: "Gilgit", role: "Field Support Hub" },
-  { city: "Quetta", role: "Field Support Hub" },
+  { city: "Islamabad", role: "Regional Office" },
+  { city: "Lahore", role: "Regional Office" },
 ];
 
-export const branchCities = hubs.map((h) => h.city);
+// Field support reaches further than the offices (used for areaServed).
+export const serviceCities = [
+  ...offices.map((office) => office.city),
+  "Multan",
+  "Faisalabad",
+  "Peshawar",
+  "Gilgit",
+  "Quetta",
+];
 
 // ─── Client Categories ────────────────────────────────────────────
 export const clientCategories: { id: ClientCategory; label: string }[] = [
@@ -589,8 +593,8 @@ export const metrics = [
     note: "Certified engineering bench",
   },
   {
-    value: "8",
-    label: "Major Technical Hubs",
+    value: "3",
+    label: "Offices Nationwide",
     note: "Nationwide field presence",
   },
   {
@@ -914,7 +918,7 @@ export const faqs = [
   {
     question: "Which cities do you cover in Pakistan?",
     answer:
-      "We operate from Karachi with regional hubs in Islamabad and Lahore, and field support across Multan, Faisalabad, Peshawar, Gilgit, and Quetta.",
+      "Our Head Office is in Karachi, with offices in Islamabad and Lahore, and field support across Multan, Faisalabad, Peshawar, Gilgit, and Quetta.",
   },
   {
     question: "Do you provide 24/7 support?",
@@ -1006,7 +1010,7 @@ export const localBusinessSchema = {
     },
   ],
   sameAs: organizationSchema.sameAs,
-  areaServed: branchCities.map((c) => ({ "@type": "City", name: c })),
+  areaServed: serviceCities.map((c) => ({ "@type": "City", name: c })),
 };
 
 // ═══════════════════════════════════════════════════════════════════

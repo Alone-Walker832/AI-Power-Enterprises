@@ -45,7 +45,7 @@ import {
   company,
   siteConfig,
   services,
-  hubs,
+  offices,
   partners,
   serviceSchema,
   breadcrumbSchema,
@@ -94,7 +94,7 @@ const slaFaqs = [
   {
     question: "Where do you provide onsite SLA intervention?",
     answer:
-      "We provide onsite SLA support from our head office in Karachi and regional hubs in Islamabad and Lahore, with field coverage across Multan, Faisalabad, Peshawar, Gilgit and Quetta.",
+      "We provide onsite SLA support from our Head Office in Karachi and our offices in Islamabad and Lahore, with field coverage across Multan, Faisalabad, Peshawar, Gilgit and Quetta.",
   },
   {
     question: "What is covered under the SLA?",
@@ -113,7 +113,7 @@ const slaFaqs = [
   {
     question: "Where does AI Power Enterprises provide SLA support in Pakistan?",
     answer:
-      "AI Power Enterprises is headquartered in Karachi and provides contractual SLA support from 8 technical hubs nationwide — Karachi (Head Office), Islamabad, Lahore, Multan, Faisalabad, Peshawar, Gilgit and Quetta.",
+      "AI Power Enterprises has its Head Office in Karachi and provides contractual SLA support from our 3 offices — Karachi (Head Office), Islamabad and Lahore.",
   },
 ];
 
@@ -401,12 +401,14 @@ function SlaPage() {
 
               {/* Trust signals under hero copy */}
               <ul className="flex flex-wrap gap-x-4 gap-y-2 pt-1 text-xs text-hero-muted sm:text-sm">
-                {["24/7 × 365 Coverage", "Signed SLA Contract", "8 Nationwide Hubs"].map((item) => (
-                  <li key={item} className="inline-flex items-center gap-1.5">
-                    <CheckCircle2 className="size-3.5 text-hero-accent" aria-hidden="true" />
-                    {item}
-                  </li>
-                ))}
+                {["24/7 × 365 Coverage", "Signed SLA Contract", "3 Nationwide Offices"].map(
+                  (item) => (
+                    <li key={item} className="inline-flex items-center gap-1.5">
+                      <CheckCircle2 className="size-3.5 text-hero-accent" aria-hidden="true" />
+                      {item}
+                    </li>
+                  ),
+                )}
               </ul>
 
               <div className="flex flex-col gap-3 pt-1 sm:flex-row sm:flex-wrap sm:gap-4">
@@ -436,7 +438,7 @@ function SlaPage() {
                   label: "Coverage Window",
                   icon: Headset,
                 },
-                { value: "8 hubs", label: "Onsite Reach", icon: MapPin },
+                { value: "3 offices", label: "Onsite Reach", icon: MapPin },
               ].map((stat) => (
                 <StatCard key={stat.label} {...stat} />
               ))}
@@ -779,15 +781,15 @@ function SlaPage() {
             Onsite SLA Intervention <span className="text-gradient">Across Pakistan</span>
           </h2>
           <p className="mt-3 text-sm text-muted-foreground sm:text-base">
-            Head office in Karachi, regional hubs in Islamabad and Lahore, plus field support in key
+            Head Office in Karachi, offices in Islamabad and Lahore, plus field support in key
             industrial cities.
           </p>
         </div>
 
-        <div className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          {hubs.map((hub, index) => (
+        <div className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {offices.map((office, index) => (
             <motion.div
-              key={hub.city}
+              key={office.city}
               initial={{ opacity: 0, y: 12 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
@@ -796,8 +798,8 @@ function SlaPage() {
             >
               <MapPin className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" />
               <div className="min-w-0">
-                <p className="text-sm font-semibold">{hub.city}</p>
-                <p className="text-xs text-muted-foreground">{hub.role}</p>
+                <p className="text-sm font-semibold">{office.city}</p>
+                <p className="text-xs text-muted-foreground">{office.role}</p>
               </div>
             </motion.div>
           ))}
