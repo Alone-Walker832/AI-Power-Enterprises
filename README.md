@@ -5,14 +5,13 @@ Website of AI Power Enterprises, enterprise IT services in Pakistan: <https://ww
 - Plan and phases: [docs/PROJECT_PLAN.md](docs/PROJECT_PLAN.md)
 - Audit: [docs/AUDIT_REPORT.md](docs/AUDIT_REPORT.md)
 
-## Stack today
+## Stack
 
-TanStack Start (React 19), Vite, Tailwind CSS v4, shadcn/ui, deployed on Vercel.
-Migration to Next.js is Phase 1 of the plan.
+Next.js (App Router), React 19, TypeScript, Tailwind CSS v4, shadcn/ui, deployed on Vercel.
 
 ## Run locally
 
-Requires Node.js 22 or newer.
+Requires Node.js 20.9 or newer.
 
 ```sh
 npm ci
@@ -34,24 +33,29 @@ Set them in `.env.local` locally and in Vercel project settings for production. 
 
 | Variable | Purpose |
 |---|---|
-| `GEMINI_API_KEY` | AI chatbot, server only. Without it the chatbot uses built-in answers |
+| `GEMINI_API_KEY` | Optional. AI chatbot, server only. Without it the chatbot uses built-in answers |
 | `GEMINI_MODEL` | Optional model override |
-| `VITE_GA_ID` | Optional Google Analytics 4 ID. The CSP in `vercel.json` must also allow Google Analytics |
+| `NEXT_PUBLIC_GA_ID` | Optional Google Analytics 4 ID. `VITE_GA_ID` still works |
 
 ## Where things live
 
 | Path | Contents |
 |---|---|
-| `src/routes/` | Pages and the `/api/chat` endpoint |
-| `src/data/companyData.ts` | Company details and page content |
-| `src/lib/chatbot.ts` | Built-in chatbot answers |
-| `src/lib/assistant.server.ts` | What the AI assistant is allowed to say |
-| `vercel.json` | Security headers and caching |
+| `src/app/` | Routes, layout, metadata and the `/api/chat` endpoint |
+| `src/views/` | Page interfaces |
+| `src/content/` | Page titles, descriptions and FAQs |
+| `src/components/` | `layout/`, `servers/`, `shared/` and `ui/` components |
+| `src/data/companyData.ts` | Company details and shared content |
+| `src/data/servers/source.ts` | Server catalog data |
+| `src/lib/catalog.ts` | The only way components read the catalog (database in Phase 4) |
+| `next.config.ts` | Security headers and caching |
+
+## Previous TanStack version
+
+Kept until the Next.js version is approved: `src/routes/`, `src/router.tsx`, `src/server.ts`,
+`src/start.ts`, the matching files directly under `src/components/`, `vite.config.ts` and
+`tsconfig.legacy.json`. Run it with `npm run legacy:dev`. New work does not go there.
 
 ## Forms
 
 The contact form has no backend yet. It prepares the enquiry and the visitor sends it by WhatsApp or email.
-
-## Lovable
-
-The repository is still connected to Lovable until Phase 1. Do not rewrite pushed git history while connected.

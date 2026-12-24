@@ -14,9 +14,11 @@ export default defineConfig(({ mode }) => {
   }
 
   return {
+    // postcss.config.mjs belongs to Next.js; this build uses the Tailwind Vite plugin.
+    css: { postcss: {} },
     plugins: [
       // Path aliases (@/* → src/*)
-      viteTsConfigPaths({ projects: ["./tsconfig.json"] }),
+      viteTsConfigPaths({ projects: ["./tsconfig.legacy.json"] }),
 
       // Tailwind v4
       tailwindcss(),

@@ -5,20 +5,21 @@
   "type": "module",
   "sideEffects": false,
   "engines": {
-    "node": ">=20.0.0"
+    "node": ">=20.9.0"
   },
   "scripts": {
-    "dev": "node scripts/generate-sitemap.mjs && vite dev",
+    "dev": "node scripts/generate-sitemap.mjs && next dev",
     "sitemap": "node scripts/generate-sitemap.mjs",
     "prebuild": "node scripts/generate-sitemap.mjs",
-    "build": "vite build",
-    "build:dev": "vite build --mode development",
-    "preview": "vite preview",
-    "typecheck": "tsc --noEmit",
+    "build": "next build",
+    "start": "next start",
+    "typecheck": "next typegen && tsc --noEmit && tsc -p tsconfig.legacy.json --noEmit",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "legacy:dev": "vite dev",
+    "legacy:build": "vite build"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.2",
@@ -61,6 +62,7 @@
     "input-otp": "^1.4.2",
     "lucide-react": "^0.575.0",
     "motion": "^13.1.1",
+    "next": "^16.5.3",
     "react": "^19.2.0",
     "react-day-picker": "^9.14.0",
     "react-dom": "^19.2.0",
@@ -77,6 +79,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^9.32.0",
+    "@next/eslint-plugin-next": "^16.5.3",
     "@tailwindcss/postcss": "^4.3.3",
     "@types/node": "^22.16.5",
     "@types/react": "^19.2.0",

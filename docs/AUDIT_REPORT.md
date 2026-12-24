@@ -5,6 +5,8 @@
 **Plan:** agla kaam [PROJECT_PLAN.md](PROJECT_PLAN.md) mein hai.
 
 > **Update (Phase 0 ke baad):** ye report Phase 0 se pehlay ki haalat batati hai. C1, C2, C3, H1, H2, H5, M1, M2, M3 aur M5 ki unused files theek ho chuki hain. Baqi masail baad ke phases mein hain. Report ke baad ye bhi pata chala ke purana server catalog repo mein nahi tha; wo Recycle Bin se `D:\AIPE-recovered-2026-12-23\` mein bacha liya gaya hai.
+>
+> **Update (Phase 1):** website ab `phase-1-nextjs` branch par Next.js par hai, aur server catalog (82 models) repo mein aa gaya hai. Section 2 purani (TanStack) haalat batata hai.
 
 ## 1. Khulasa
 

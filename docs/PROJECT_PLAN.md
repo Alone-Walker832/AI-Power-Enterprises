@@ -6,8 +6,8 @@ Audit: [AUDIT_REPORT.md](AUDIT_REPORT.md) · Last updated: 24 December 2026
 
 | Phase | Name | Status |
 |---|---|---|
-| 0 | Urgent live fixes | **Done, waiting for owner review, commit and live test** |
-| 1 | Next.js migration and design system | Blocked until the owner confirms Lovable's GitHub connection is disconnected |
+| 0 | Urgent live fixes | Committed on `phase-0-live-fixes`, not merged to `main` |
+| 1 | Next.js migration and design system | **Built on `phase-1-nextjs`, waiting for preview review** |
 | 2 | Supabase database | Not started |
 | 3 | Authentication and security | Not started |
 | 4 | Admin dashboard | Not started |
@@ -39,17 +39,17 @@ No phase starts until the previous one is approved.
 - [ ] TODO: field support in Multan, Faisalabad, Peshawar, Gilgit and Quetta is still accurate. The text and `areaServed` keep these cities as coverage, not as offices.
 - [ ] TODO: "Founded 2025" against "10+ years" in chatbot answers; "Trusted by 1,000+ businesses"; permission to list client names.
 - [ ] TODO: RAID, condition, stock and photos for each server model. The recovered data does not contain them.
+- [ ] TODO: catalog wording says Dell "12th Gen through 17th Gen" and "Gen9 → Gen17", but the data also lists older generations (for example 9th Gen).
+- [ ] TODO: the home page CCTV slide is a promotional graphic with its own text; replace with a real photo if one exists.
 - [ ] TODO: Easypaisa, JazzCash and bank account details (before Phase 6).
 
-### Owner decision before Phase 1
-
-- [ ] `/servers` already has a service page (content, FAQ, metadata), and the recovered catalog was designed for the same URL. Proposed: catalog first, all existing service sections kept below it, existing title, description and JSON-LD preserved, one `H1`.
+Decided: `/servers` shows the recovered catalog first with all earlier service sections below it, one `H1`, and the earlier title, description and JSON-LD.
 
 ## Every phase
 
 - **Done means:** `npm run typecheck`, `npm run lint` and `npm run build` pass, the acceptance criteria below are met, and results are reported as they are.
 - **Report:** what changed, files, tests and results, manual steps, next phase, risks and open confirmations.
-- **Git:** only the owner commits and pushes. A push to `main` deploys to production, so the owner is reminded before any such deploy.
+- **Git:** work happens on a phase branch. The assistant commits and pushes that branch after typecheck, lint and build pass, only when asked to. It never pushes `main`. A merge to `main` deploys to production, so the owner is reminded first.
 - **Rollback:** Vercel → Deployments → previous deployment → Instant Rollback; then `git revert` the phase commit. Never rewrite pushed history.
 
 ## Database rules (Phase 2 onward)
@@ -90,26 +90,18 @@ No phase starts until the previous one is approved.
 
 **Acceptance:** every old URL returns 200 with equal or better title, description, canonical and JSON-LD; page-by-page content comparison shows nothing missing; no layout breaks at 360, 768 and 1366 px; Lighthouse results reported.
 **SQL:** none.
-**Manual:** disconnect Lovable's GitHub connection first; review and approve the Vercel preview; set the Vercel framework to Next.js.
+**Manual:** Lovable is disconnected; review and approve the Vercel preview; set the Vercel framework to Next.js.
 **Risks:** SEO regression, visual drift. **Rollback:** keep production on the old deployment until approval.
 
-### Phase 1 checklist
+### Phase 1 result
 
-**Before starting (owner)**
-- [ ] Phase 0 reviewed, committed, pushed and checked on the live site.
-- [ ] Lovable's GitHub connection disconnected and confirmed in chat.
-- [ ] `/servers` merge decision made.
+Done on `phase-1-nextjs`: 12 pages and 82 server pages on Next.js, `/api/chat`, new header order, catalog with gallery support, metadata, JSON-LD (one `WebSite` node), sitemap (94 URLs), security headers.
 
-**Work**
-- [ ] Work on a new branch, not `main`; review on a Vercel preview.
-- [ ] Record the baseline: URLs, titles, descriptions, canonicals, JSON-LD, page text.
-- [ ] Next.js App Router, TypeScript, Tailwind v4, shadcn/ui set up; TanStack and Lovable files removed only after parity.
-- [ ] Layout, header (new order), footer, theme toggle, chatbot, WhatsApp button, toasts.
-- [ ] All 12 pages ported; `/api/chat` route handler; fallback answers without a key.
-- [ ] Server data and assets copied from the recovered backup; catalog, filters and detail pages; gallery and all listed fields; no prices.
-- [ ] Metadata, canonicals, JSON-LD, sitemap (including server pages), robots, security headers, old URLs unchanged.
-- [ ] Typecheck, lint, build, audit; content comparison; 360, 768, 1366 px; Lighthouse.
-- [ ] Handoff report; reminder before any merge to `main`.
+Left for before or during Phase 8:
+- [ ] Lower main-thread work on phones: render static page sections as server components and reduce entrance animations.
+- [ ] Colour contrast of small labels in the recovered catalog design (needs design approval).
+- [ ] Deeper move of the older pages onto shared section and card components.
+- [ ] After approval, delete the TanStack and Lovable files and their packages.
 
 ## Phase 2 — Supabase database
 

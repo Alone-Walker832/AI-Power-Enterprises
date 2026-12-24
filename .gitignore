@@ -49,3 +49,7 @@ bunfig.toml
 !public/llms.txt
 
 .next
+
+# Next.js
+next-env.d.ts
+*.tsbuildinfo

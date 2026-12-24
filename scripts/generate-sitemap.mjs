@@ -64,7 +64,7 @@ function toIsoDate(filePath) {
   return new Date(mtimeMs).toISOString().slice(0, 10);
 }
 
-const entries = PAGES.map((page) => {
+const pageEntries = PAGES.map((page) => {
   const abs = path.join(ROUTES_DIR, page.file);
 
   if (!fs.existsSync(abs)) {
@@ -81,6 +81,21 @@ const entries = PAGES.map((page) => {
     <priority>${page.priority}</priority>
   </url>`;
 });
+
+// Server catalog detail pages. Slugs come from the catalog data file.
+const CATALOG_FILE = path.join(ROOT, "src", "data", "servers", "source.ts");
+const serverSlugs = [
+  ...fs.readFileSync(CATALOG_FILE, "utf8").matchAll(/^\s+id: "([a-z0-9-]+)",/gm),
+].map((match) => match[1]);
+const serverEntries = serverSlugs.map(
+  (slug) => `  <url>
+    <loc>${CANONICAL_ORIGIN}/servers/${slug}</loc>
+    <lastmod>${toIsoDate(CATALOG_FILE)}</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>`,
+);
+const entries = [...pageEntries, ...serverEntries];
 
 // Guard: warn if a route file exists on disk but is not in PAGES, so new
 // pages cannot be silently omitted from the sitemap.
@@ -103,5 +118,5 @@ ${entries.join("\n")}
 
 fs.writeFileSync(OUT_FILE, xml, "utf8");
 console.log(
-  `[sitemap] Wrote ${PAGES.length} URLs to public/sitemap.xml (canonical: ${CANONICAL_ORIGIN})`,
+  `[sitemap] Wrote ${entries.length} URLs to public/sitemap.xml (canonical: ${CANONICAL_ORIGIN})`,
 );

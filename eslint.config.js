@@ -1,4 +1,5 @@
 import js from "@eslint/js";
+import nextPlugin from "@next/eslint-plugin-next";
 import eslintPluginPrettier from "eslint-plugin-prettier/recommended";
 import globals from "globals";
 import reactHooks from "eslint-plugin-react-hooks";
@@ -23,6 +24,7 @@ export default tseslint.config(
       "build",
       "coverage",
       "**/*.d.ts",
+      ".next",
     ],
   },
   {
@@ -38,19 +40,13 @@ export default tseslint.config(
     },
     rules: {
       ...reactHooks.configs.recommended.rules,
-      "no-restricted-imports": [
-        "error",
+      "react-refresh/only-export-components": [
+        "warn",
         {
-          paths: [
-            {
-              name: "server-only",
-              message:
-                "TanStack Start does not use the Next.js `server-only` package. Rename the module to `*.server.ts` or mark it with `@tanstack/react-start/server-only`.",
-            },
-          ],
+          allowConstantExport: true,
+          allowExportNames: ["metadata", "viewport", "generateMetadata", "generateStaticParams"],
         },
       ],
-      "react-refresh/only-export-components": ["warn", { allowConstantExport: true }],
       "@typescript-eslint/no-unused-vars": "off",
     },
   },
@@ -63,6 +59,17 @@ export default tseslint.config(
     files: ["src/components/ui/**/*.{ts,tsx}"],
     rules: {
       "react-refresh/only-export-components": "off",
+    },
+  },
+  {
+    files: [
+      "src/{app,views}/**/*.{ts,tsx}",
+      "src/components/{layout,servers,shared}/**/*.{ts,tsx}",
+    ],
+    plugins: { "@next/next": nextPlugin },
+    rules: {
+      ...nextPlugin.configs.recommended.rules,
+      ...nextPlugin.configs["core-web-vitals"].rules,
     },
   },
   eslintPluginPrettier,
