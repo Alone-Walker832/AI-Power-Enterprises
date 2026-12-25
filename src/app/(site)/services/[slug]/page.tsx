@@ -10,6 +10,7 @@ import { breadcrumbSchema, company, siteConfig } from "@/data/companyData";
 import { getContact, getServices, type PublicService } from "@/lib/public-data";
 import { bookHref } from "@/lib/public-map";
 import { pageMetadata } from "@/lib/seo";
+import { PriceNotice } from "@/components/marketing/price-notice";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -85,6 +86,7 @@ export default async function Page({ params }: Props) {
 
       <div className="mx-auto grid max-w-7xl gap-8 px-4 py-10 sm:px-6 lg:grid-cols-[1.4fr_1fr] lg:px-8 lg:py-14">
         <div className="space-y-6">
+          <PriceNotice contact={contact} about={service.title} />
           {service.image && (
             <div className="relative aspect-[16/9] overflow-hidden rounded-2xl border border-border/70">
               <Image

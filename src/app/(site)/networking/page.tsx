@@ -10,6 +10,7 @@ import {
   networkingFaqs,
 } from "@/content/networking";
 import { NetworkingView } from "@/views/networking";
+import { getFaqs } from "@/lib/public-data";
 
 export const metadata: Metadata = pageMetadata({
   path: PAGE_PATH,
@@ -19,7 +20,8 @@ export const metadata: Metadata = pageMetadata({
   imageAlt: "Enterprise Networking Solutions — AI Power Enterprises",
 });
 
-export default function Page() {
+export default async function Page() {
+  const faqs = await getFaqs(PAGE_PATH, networkingFaqs);
   const networkService = services.find((s) => s.slug === "networking");
   const serviceLd = networkService ? serviceSchema(networkService) : null;
   const breadcrumbLd = breadcrumbSchema([
@@ -27,12 +29,12 @@ export default function Page() {
     { name: "Services", url: "/services" },
     { name: "Networking", url: PAGE_PATH },
   ]);
-  const faqLd = faqPageSchema(networkingFaqs);
+  const faqLd = faqPageSchema(faqs);
 
   return (
     <>
       <JsonLd data={[serviceLd, breadcrumbLd, faqLd]} />
-      <NetworkingView />
+      <NetworkingView faqs={faqs} />
     </>
   );
 }

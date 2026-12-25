@@ -12,7 +12,7 @@ import {
   PAGE_KEYWORDS,
   servicesFaqs,
 } from "@/content/services";
-import { getServices } from "@/lib/public-data";
+import { getContact, getFaqs, getPartners, getServices } from "@/lib/public-data";
 import { ServicesView } from "@/views/services";
 
 export const metadata: Metadata = pageMetadata({
@@ -26,6 +26,11 @@ export const metadata: Metadata = pageMetadata({
 export default async function Page() {
   // Null until the owner switches this page to the dashboard in Settings.
   const stored = await getServices();
+  const [contact, faqs, partners] = await Promise.all([
+    getContact(),
+    getFaqs(PAGE_PATH, servicesFaqs),
+    getPartners(),
+  ]);
   const listed = stored
     ? stored.map((s) => ({ title: s.title, summary: s.summary, path: `/services/${s.slug}` }))
     : services;
@@ -56,7 +61,7 @@ export default async function Page() {
     { name: "Services", url: PAGE_PATH },
   ]);
   // The questions are printed by the built-in page only, so only then are they declared.
-  const faqLd = stored ? null : faqPageSchema(servicesFaqs);
+  const faqLd = stored ? null : faqPageSchema(faqs);
 
   return (
     <>
@@ -74,7 +79,7 @@ export default async function Page() {
           <ServiceListing services={stored} />
         </>
       ) : (
-        <ServicesView />
+        <ServicesView contact={contact} faqs={faqs} partners={partners} />
       )}
     </>
   );

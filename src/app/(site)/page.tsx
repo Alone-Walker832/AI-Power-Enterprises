@@ -19,6 +19,8 @@ import {
 } from "@/lib/public-data";
 import { pageMetadata } from "@/lib/seo";
 import HomeView from "@/views/home";
+import { faqPageSchema } from "@/data/companyData";
+import { getFaqs } from "@/lib/public-data";
 
 export const metadata: Metadata = pageMetadata({
   path: PAGE_PATH,
@@ -58,10 +60,12 @@ async function databaseSections() {
 }
 
 export default async function Page() {
+  // The home page has questions only when the owner has written some for it.
+  const faqs = await getFaqs("/", []);
   return (
     <>
-      <JsonLd data={[HOME_PAGE_SCHEMA]} />
-      <HomeView database={await databaseSections()} />
+      <JsonLd data={[HOME_PAGE_SCHEMA, faqs.length ? faqPageSchema(faqs) : null]} />
+      <HomeView database={await databaseSections()} faqs={faqs} />
       {gaId && /^G-[A-Z0-9]+$/.test(gaId) && (
         <>
           <Script src={`https://www.googletagmanager.com/gtag/js?id=${gaId}`} />

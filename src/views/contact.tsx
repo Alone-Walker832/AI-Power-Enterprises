@@ -1,7 +1,5 @@
 "use client";
 
-import { reveal } from "@/lib/reveal";
-import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { type LucideIcon } from "lucide-react";
@@ -21,7 +19,6 @@ import {
   Building2,
   Copy,
   Check,
-  Sparkles,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -38,7 +35,9 @@ import {
 } from "@/components/ui/select";
 import { company, servicePriorities, mailtoLink } from "@/data/companyData";
 import type { Contact } from "@/lib/public-map";
-import { contactFaqs } from "@/content/contact";
+import { FaqSection } from "@/components/marketing/faq-section";
+import { CtaBand } from "@/components/marketing/cta-band";
+import type { Faq } from "@/lib/public-data";
 
 // ═══════════════════════════════════════════════════════════════════
 // GOOGLE MAPS URLS — Address-based (fixes "Place info couldn't load")
@@ -161,7 +160,7 @@ function ContactInfoCard({
 // ═══════════════════════════════════════════════════════════════════
 // MAIN PAGE
 // ═══════════════════════════════════════════════════════════════════
-export function ContactView({ contact }: { contact: Contact }) {
+export function ContactView({ contact, faqs }: { contact: Contact; faqs: Faq[] }) {
   const maps = mapUrls(contact.address);
   const [form, setForm] = useState<FormState>(emptyForm);
   const [errors, setErrors] = useState<Partial<Record<keyof FormState, string>>>({});
@@ -602,14 +601,24 @@ export function ContactView({ contact }: { contact: Contact }) {
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-2 text-sm">
-              <div className="flex items-center justify-between">
-                <span className="text-muted-foreground">{company.hours.weekdays}</span>
-                <span className="font-medium">{contact.hours}</span>
-              </div>
-              <div className="flex items-center justify-between">
-                <span className="text-muted-foreground">{company.hours.closed}</span>
-                <span className="font-medium text-muted-foreground">Closed</span>
-              </div>
+              {/* Hours saved in Settings stand alone: the built-in days may not apply to them. */}
+              {contact.hours === company.hours.display ? (
+                <>
+                  <div className="flex items-center justify-between gap-3">
+                    <span className="text-muted-foreground">{company.hours.weekdays}</span>
+                    {/* The day range is already the label on the left. */}
+                    <span className="text-right font-medium">
+                      {contact.hours.replace(/^Mon – Sat:\s*/, "")}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between gap-3">
+                    <span className="text-muted-foreground">{company.hours.closed}</span>
+                    <span className="font-medium text-muted-foreground">Closed</span>
+                  </div>
+                </>
+              ) : (
+                <p className="font-medium">{contact.hours}</p>
+              )}
               <div className="mt-3 flex items-start gap-2 rounded-lg bg-primary/5 p-3 text-xs">
                 <ShieldCheck className="mt-0.5 size-3.5 shrink-0 text-primary" aria-hidden="true" />
                 <span className="text-muted-foreground">{company.hours.supportNote}</span>
@@ -689,107 +698,15 @@ export function ContactView({ contact }: { contact: Contact }) {
         </div>
       </section>
 
-      {/* ═══ FAQ ═══ */}
-      <section className="mx-auto max-w-4xl px-4 py-9 sm:px-6 sm:py-12 lg:px-8 lg:py-16">
-        <div className="mx-auto max-w-2xl text-center">
-          <Badge variant="secondary" className="mb-4">
-            FAQ
-          </Badge>
-          <h2 className="font-display text-2xl font-bold sm:text-3xl lg:text-4xl">
-            Common <span className="text-gradient">Questions</span>
-          </h2>
-          <p className="mt-3 text-sm text-muted-foreground sm:text-base">
-            Quick answers to help you reach us faster.
-          </p>
-        </div>
+      <FaqSection items={faqs} title="Common" intro="Quick answers to help you reach us faster." />
 
-        <div className="mt-8 space-y-3">
-          {contactFaqs.map((faq, index) => (
-            <details
-              key={faq.question}
-              className="group rounded-xl border border-border bg-card shadow-sm transition-all hover:border-primary/30 hover:shadow-md [&_summary::-webkit-details-marker]:hidden"
-              {...reveal({ y: 10, delay: index * 0.04 })}
-            >
-              <summary className="flex cursor-pointer items-start justify-between gap-3 p-4 sm:p-5">
-                <h3 className="text-left text-sm font-semibold sm:text-base">{faq.question}</h3>
-                <span
-                  className="mt-0.5 inline-flex size-5 shrink-0 items-center justify-center rounded-full border border-border text-muted-foreground transition-transform group-open:rotate-90"
-                  aria-hidden="true"
-                >
-                  <svg
-                    className="size-3"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2.5"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  >
-                    <polyline points="9 18 15 12 9 6" />
-                  </svg>
-                </span>
-              </summary>
-              <div className="border-t border-border/60 px-4 pb-4 pt-3 text-sm text-muted-foreground sm:px-5 sm:pb-5">
-                {faq.answer}
-              </div>
-            </details>
-          ))}
-        </div>
-      </section>
-
-      {/* ═══ FINAL CTA ═══ */}
-      <section className="mx-auto max-w-7xl px-4 pb-9 sm:px-6 sm:pb-12 lg:px-8 lg:pb-16">
-        <div className="hero-surface relative overflow-hidden rounded-2xl border border-hero-border px-5 py-10 text-center sm:px-10 sm:py-12">
-          <div className="grid-pattern absolute inset-0 opacity-20" aria-hidden="true" />
-          <div className="relative mx-auto max-w-2xl">
-            <Sparkles className="mx-auto size-8 text-hero-accent" aria-hidden="true" />
-            <h2 className="mt-3 font-display text-xl font-bold text-hero-foreground sm:text-2xl lg:text-3xl xl:text-4xl">
-              Need to speak with us urgently?
-            </h2>
-            <p className="mt-3 text-sm text-hero-muted sm:text-base">
-              Our 24/7 SLA desk is available for mission-critical contracts. For everything else,
-              WhatsApp is the fastest route.
-            </p>
-            <div className="mt-6 flex flex-col justify-center gap-3 sm:flex-row">
-              <Button asChild size="lg" className="glow-ring w-full sm:w-auto">
-                <a href={contact.telHref}>
-                  <Phone className="mr-2 size-4" aria-hidden="true" />
-                  Call {contact.phone}
-                </a>
-              </Button>
-              <Button
-                asChild
-                variant="outline"
-                size="lg"
-                className="w-full border-hero-border text-hero-foreground hover:bg-hero-foreground/10 sm:w-auto"
-              >
-                <a href={contact.whatsappHref} target="_blank" rel="noopener noreferrer">
-                  <MessageCircle className="mr-2 size-4" aria-hidden="true" />
-                  WhatsApp Us
-                </a>
-              </Button>
-            </div>
-            <p className="mt-6 text-xs text-hero-muted/70">
-              Explore our{" "}
-              <Link
-                href="/services"
-                className="text-hero-accent underline-offset-4 hover:underline"
-              >
-                services
-              </Link>
-              ,{" "}
-              <Link href="/sla" className="text-hero-accent underline-offset-4 hover:underline">
-                SLA framework
-              </Link>{" "}
-              or{" "}
-              <Link href="/about" className="text-hero-accent underline-offset-4 hover:underline">
-                about us
-              </Link>
-              .
-            </p>
-          </div>
-        </div>
-      </section>
+      <CtaBand
+        title="Need to speak with us urgently?"
+        text="Our 24/7 SLA desk is available for mission-critical contracts. For everything else, WhatsApp is the fastest route."
+        primary={{ href: contact.telHref, label: `Call ${contact.phone}` }}
+        secondary={{ href: contact.whatsappHref, label: "WhatsApp Us" }}
+        contact={contact}
+      />
     </>
   );
 }

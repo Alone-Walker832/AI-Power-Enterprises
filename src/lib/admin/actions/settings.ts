@@ -11,6 +11,7 @@ import { fromBuiltIn, toRow } from "@/lib/catalog-map";
 import {
   CONTACT_SETTINGS,
   HOME_SOURCE_KEY,
+  LIST_SOURCES,
   isContentSource,
   isServerSource,
   SERVER_SOURCE_KEY,
@@ -61,9 +62,14 @@ export async function saveContentSources(_: ActionResult, data: FormData): Promi
       if (error) return failed("The services could not be counted. Please try again.");
       if (!count) return failed("No service is published yet, so there would be nothing to show.");
     }
+    const lists = LIST_SOURCES.map(({ key, name }) => [key, formText(data, name)] as const);
+    if (lists.some(([, value]) => !isContentSource(value))) {
+      return failed("Choose one option for each list.");
+    }
     for (const [key, value] of [
       [SERVICES_SOURCE_KEY, services],
       [HOME_SOURCE_KEY, home],
+      ...lists,
     ] as const) {
       unwrap(
         value === "builtin"
@@ -72,8 +78,8 @@ export async function saveContentSources(_: ActionResult, data: FormData): Promi
       );
     }
     refreshContent();
-    revalidatePath("/");
-    revalidatePath("/services");
+    // Partners and FAQs appear on many pages.
+    revalidatePath("/", "layout");
     return done("Saved. The pages update within a few seconds.");
   });
 }

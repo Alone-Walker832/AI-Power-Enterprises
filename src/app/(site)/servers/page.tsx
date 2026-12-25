@@ -12,6 +12,8 @@ import {
 import { ServerCatalog } from "@/components/servers/server-catalog";
 import { getServers } from "@/lib/catalog";
 import { ServersView } from "@/views/servers";
+import { getFaqs } from "@/lib/public-data";
+import { getContact } from "@/lib/public-data";
 
 export const metadata: Metadata = pageMetadata({
   path: PAGE_PATH,
@@ -22,6 +24,7 @@ export const metadata: Metadata = pageMetadata({
 });
 
 export default async function Page() {
+  const faqs = await getFaqs(PAGE_PATH, serversFaqs);
   const serverService = services.find((s) => s.slug === "servers");
   const serviceLd = serverService ? serviceSchema(serverService) : null;
   const breadcrumbLd = breadcrumbSchema([
@@ -29,16 +32,16 @@ export default async function Page() {
     { name: "Services", url: "/services" },
     { name: "Servers & Compute", url: PAGE_PATH },
   ]);
-  const faqLd = faqPageSchema(serversFaqs);
+  const faqLd = faqPageSchema(faqs);
 
   return (
     <>
       <JsonLd data={[serviceLd, breadcrumbLd, faqLd]} />
       {/* Catalog first; it carries the only H1. The service content follows. */}
       <div>
-        <ServerCatalog servers={await getServers()} />
+        <ServerCatalog servers={await getServers()} contact={await getContact()} />
       </div>
-      <ServersView />
+      <ServersView faqs={faqs} />
     </>
   );
 }

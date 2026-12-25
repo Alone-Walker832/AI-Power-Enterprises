@@ -11,6 +11,7 @@ import {
   aboutFaqs,
 } from "@/content/about";
 import { AboutView } from "@/views/about";
+import { getFaqs } from "@/lib/public-data";
 
 export const metadata: Metadata = pageMetadata({
   path: PAGE_PATH,
@@ -20,12 +21,13 @@ export const metadata: Metadata = pageMetadata({
   imageAlt: "About AI Power Enterprises — Enterprise IT Partner",
 });
 
-export default function Page() {
+export default async function Page() {
+  const faqs = await getFaqs(PAGE_PATH, aboutFaqs);
   const breadcrumbLd = breadcrumbSchema([
     { name: "Home", url: "/" },
     { name: "About", url: PAGE_PATH },
   ]);
-  const faqLd = faqPageSchema(aboutFaqs);
+  const faqLd = faqPageSchema(faqs);
   const aboutLd = {
     "@context": "https://schema.org",
     "@type": "AboutPage",
@@ -41,7 +43,7 @@ export default function Page() {
   return (
     <>
       <JsonLd data={[aboutLd, breadcrumbLd, faqLd]} />
-      <AboutView />
+      <AboutView faqs={faqs} />
     </>
   );
 }

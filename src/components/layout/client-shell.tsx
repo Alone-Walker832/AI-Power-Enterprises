@@ -5,12 +5,13 @@ import dynamic from "next/dynamic";
 import { FirstVisitNotice } from "@/components/layout/first-visit-notice";
 import { WhatsAppBtn } from "@/components/WhatsAppBtn";
 import { siteConfig } from "@/data/companyData";
+import type { Contact } from "@/lib/public-map";
 
 // The chat window is large, so it ships as its own chunk. Both buttons are still server rendered.
 const AIChatbot = dynamic(() => import("@/components/layout/ai-chatbot").then((m) => m.AIChatbot));
 
 /** Browser-only behaviour shared by every page. */
-export function ClientShell({ whatsappHref }: { whatsappHref: string }) {
+export function ClientShell({ contact }: { contact: Contact }) {
   // Smooth scroll for in-page anchors, offset for the sticky header.
   useEffect(() => {
     const handleAnchorClick = (event: MouseEvent) => {
@@ -47,9 +48,9 @@ export function ClientShell({ whatsappHref }: { whatsappHref: string }) {
 
   return (
     <>
-      <WhatsAppBtn href={whatsappHref} />
-      <AIChatbot />
-      <FirstVisitNotice whatsappHref={whatsappHref} />
+      <WhatsAppBtn href={contact.whatsappHref} />
+      <AIChatbot contact={contact} />
+      <FirstVisitNotice whatsappHref={contact.whatsappHref} />
     </>
   );
 }

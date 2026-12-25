@@ -6,7 +6,7 @@ import { redirect } from "next/navigation";
 import { SESSION_COOKIE_OPTIONS } from "@/lib/auth/config";
 import { requestOrigin } from "@/lib/auth/origin";
 import { RECOVERY_COOKIE } from "@/lib/auth/recovery-cookie";
-import { safeNextPath } from "@/lib/auth/redirects";
+import { nextFromEmail, safeNextPath } from "@/lib/auth/redirects";
 import {
   emailSchema,
   fieldErrors,
@@ -20,6 +20,8 @@ import {
 import { verifiedTotp } from "@/lib/auth/admin";
 import { requestIp, throttle, TOO_MANY, UNAVAILABLE } from "@/lib/auth/throttle";
 import { createAuthClient, createSessionClient } from "@/lib/supabase/server";
+
+const NEXT_COOKIE = "ape-next";
 
 const NOT_CONFIGURED: FormState = {
   status: "error",
@@ -108,6 +110,8 @@ export async function signup(_: FormState, data: FormData): Promise<FormState> {
     return { status: "error", message, values };
   }
   if (result.session) redirect(next);
+  // Confirming the address in this browser brings the visitor back to what they wanted.
+  (await cookies()).set(NEXT_COOKIE, next, { ...SESSION_COOKIE_OPTIONS, maxAge: 86400 });
   // Supabase answers the same way when the address is already registered, and so do we.
   return {
     status: "success",
@@ -229,7 +233,11 @@ export async function confirmEmailLink(_: FormState, data: FormData): Promise<Fo
     (await cookies()).set(RECOVERY_COOKIE, "1", { ...SESSION_COOKIE_OPTIONS, maxAge: 900 });
     redirect("/reset-password");
   }
-  redirect("/dashboard?notice=confirmed");
+  const store = await cookies();
+  const next =
+    nextFromEmail(formText(data, "next")) ?? nextFromEmail(store.get(NEXT_COOKIE)?.value);
+  store.delete(NEXT_COOKIE);
+  redirect(next && next !== "/dashboard" ? next : "/dashboard?notice=confirmed");
 }
 
 export async function signOut() {

@@ -1,7 +1,6 @@
 "use client";
 
 import { Heart, LoaderCircle, Minus, Plus, ShoppingCart } from "lucide-react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
 import { toast } from "sonner";
@@ -133,13 +132,6 @@ export function ProductActions({
           <Heart aria-hidden="true" /> Save to wishlist
         </Button>
       </div>
-      <p className="text-xs text-muted-foreground">
-        We confirm the price with you before anything is ordered. You can also{" "}
-        <Link href="/contact#request" className="font-semibold text-primary underline">
-          ask for a quotation
-        </Link>
-        .
-      </p>
     </div>
   );
 }

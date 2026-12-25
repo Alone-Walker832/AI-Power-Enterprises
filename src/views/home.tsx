@@ -1,3 +1,4 @@
+import { reveal } from "@/lib/reveal";
 import {
   ContactPreview,
   FeaturedProducts,
@@ -12,7 +13,6 @@ import {
   ShieldCheck,
   Clock,
   Headset,
-  PhoneCall,
   MapPin,
   Globe,
   Database,
@@ -43,15 +43,12 @@ import {
 } from "lucide-react";
 import { AnimatedCounter } from "@/components/home/animated-counter";
 import { HeroRotator, RotatingImage, RotatingWord } from "@/components/home/hero-rotator";
-import { reveal } from "@/lib/reveal";
 import { Button } from "@/components/ui/button";
-import ciscoLogo from "@/assets/partners/cisco.jpeg";
-import dellLogo from "@/assets/partners/dell.jpeg";
-import hpLogo from "@/assets/partners/hp.jpeg";
-import microsoftLogo from "@/assets/partners/microsoft.jpeg";
-import redhatLogo from "@/assets/partners/redhat.jpeg";
-import fujitsuLogo from "@/assets/partners/fujitsu.jpeg";
-import { pillars, partners, approachSteps, clients, company, metrics } from "@/data/companyData";
+import { pillars, approachSteps, company } from "@/data/companyData";
+import { FaqSection } from "@/components/marketing/faq-section";
+import { CtaBand } from "@/components/marketing/cta-band";
+import { PartnerLogo } from "@/components/marketing/partner-logo";
+import { getClients, getContact, getMetrics, getPartners, type Faq } from "@/lib/public-data";
 
 // ─── Service Cards Data ──────────────────────────────────────────
 const serviceCards = [
@@ -142,17 +139,17 @@ const pillarIcons = {
   Consultancy: Lightbulb,
 };
 
-// ─── Partner Logos Array ─────────────────────────────────────────
-const partnerBadges = [
-  { name: "Microsoft", logo: microsoftLogo },
-  { name: "Red Hat", logo: redhatLogo },
-  { name: "Hewlett Packard", logo: hpLogo },
-  { name: "Dell Technologies", logo: dellLogo },
-  { name: "Cisco Systems", logo: ciscoLogo },
-  { name: "Fujitsu", logo: fujitsuLogo },
-];
-
-export default function HomePage({ database }: { database: HomeDatabase | null }) {
+export default async function HomePage({
+  database,
+  faqs,
+}: {
+  database: HomeDatabase | null;
+  faqs: Faq[];
+}) {
+  const contact = await getContact();
+  const metrics = await getMetrics();
+  const partners = await getPartners();
+  const clients = await getClients();
   // Until the owner switches the home page on, everything below is the built-in content.
   const cards = database?.services.length
     ? database.services.map((service) => ({
@@ -260,24 +257,15 @@ export default function HomePage({ database }: { database: HomeDatabase | null }
                     </span>
                   </div>
 
-                  {/* Partner badges: overlapping stack with premium hover effect */}
-                  <div className="flex flex-wrap items-center justify-center lg:justify-start -space-x-2 sm:-space-x-3">
-                    {partnerBadges.map((partner, idx) => (
+                  {/* Partner badges: side by side, so no logo covers the next one */}
+                  <div className="flex flex-wrap items-center justify-center gap-2 lg:justify-start">
+                    {partners.map((partner) => (
                       <div
                         key={partner.name}
-                        className="relative group transition-all duration-300 hover:z-[100] hover:scale-110 hover:-translate-y-2"
-                        style={{ zIndex: partnerBadges.length - idx }}
+                        className="group relative transition-transform duration-300 hover:-translate-y-1"
                       >
-                        <div className="flex h-12 w-12 sm:h-14 sm:w-14 items-center justify-center rounded-full border-2 border-white/80 bg-white/90 shadow-lg backdrop-blur-sm transition-all duration-300 group-hover:border-primary/50 group-hover:shadow-2xl group-hover:ring-2 group-hover:ring-primary/30 dark:border-slate-800/80 dark:bg-slate-800/90">
-                          <Image
-                            src={partner.logo}
-                            alt={`${partner.name} logo`}
-                            className="h-full w-full object-contain p-1.5"
-                            width={48}
-                            height={48}
-                            loading="lazy"
-                            decoding="async"
-                          />
+                        <div className="flex h-11 w-[4.75rem] items-center justify-center overflow-hidden rounded-xl border border-border bg-white shadow-sm transition-colors duration-300 group-hover:border-primary/50">
+                          <PartnerLogo partner={partner} className="size-full p-1.5" />
                         </div>
                         {/* Tooltip on hover */}
                         <span className="absolute -bottom-6 left-1/2 -translate-x-1/2 opacity-0 group-hover:opacity-100 transition-opacity duration-300 text-[8px] font-semibold uppercase tracking-wider text-muted-foreground whitespace-nowrap">
@@ -376,20 +364,12 @@ export default function HomePage({ database }: { database: HomeDatabase | null }
         <div className="relative mt-8 overflow-hidden">
           <div className="[mask-image:linear-gradient(to_right,transparent,black_10%,black_90%,transparent)]">
             <div className="animate-marquee flex w-max gap-6 sm:gap-8 py-4">
-              {[...partnerBadges, ...partnerBadges, ...partnerBadges].map((partner, index) => (
+              {[...partners, ...partners, ...partners].map((partner, index) => (
                 <div
                   key={`${partner.name}-${index}`}
                   className="group relative flex h-16 w-28 sm:h-20 sm:w-32 lg:h-24 lg:w-36 flex-shrink-0 items-center justify-center rounded-xl border border-border/50 bg-white/80 p-3 shadow-sm backdrop-blur-sm transition-all duration-300 hover:z-20 hover:scale-110 hover:-translate-y-1.5 hover:border-primary/40 hover:shadow-2xl hover:shadow-primary/15 hover:bg-white dark:bg-slate-800/80 dark:border-slate-700/40 dark:hover:bg-slate-800"
                 >
-                  <Image
-                    src={partner.logo}
-                    alt={`${partner.name} logo`}
-                    className="h-full w-full object-contain transition-all duration-300 group-hover:scale-105"
-                    width={120}
-                    height={80}
-                    loading="lazy"
-                    decoding="async"
-                  />
+                  <PartnerLogo partner={partner} />
                   <div className="absolute -bottom-7 left-1/2 -translate-x-1/2 opacity-0 transition-all duration-300 group-hover:opacity-100 group-hover:-bottom-8">
                     <span className="whitespace-nowrap text-[8px] font-semibold uppercase tracking-widest text-muted-foreground/80">
                       {partner.name}
@@ -435,20 +415,12 @@ export default function HomePage({ database }: { database: HomeDatabase | null }
 
         {/* ─── Mobile Grid Fallback ─── */}
         <div className="mt-6 grid grid-cols-3 gap-3 sm:grid-cols-4 md:grid-cols-6 lg:hidden">
-          {partnerBadges.map((partner) => (
+          {partners.map((partner) => (
             <div
               key={partner.name}
               className="flex h-16 w-full items-center justify-center rounded-xl border-2 border-border/40 bg-white/70 p-2 shadow-sm backdrop-blur-sm transition-all hover:scale-105 hover:border-primary/30 hover:shadow-md dark:bg-slate-800/70"
             >
-              <Image
-                src={partner.logo}
-                alt={`${partner.name} logo`}
-                className="h-full w-full object-contain"
-                width={80}
-                height={56}
-                loading="lazy"
-                decoding="async"
-              />
+              <PartnerLogo partner={partner} />
             </div>
           ))}
         </div>
@@ -530,11 +502,12 @@ export default function HomePage({ database }: { database: HomeDatabase | null }
           </p>
         </div>
 
-        <div className="mt-10 grid grid-cols-2 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        {/* Centred, so a short list from the dashboard does not hug the left edge. */}
+        <div className="mt-10 flex flex-wrap justify-center gap-3">
           {cards.map((service, index) => (
             <article
               key={service.title}
-              className="group relative overflow-hidden rounded-xl border border-border/70 bg-card p-4 text-center transition-all duration-300 hover:border-primary/40 hover:shadow-xl hover:shadow-primary/5 hover:-translate-y-1.5 hover:bg-card/80"
+              className="group relative w-[calc(50%-0.375rem)] overflow-hidden rounded-xl border border-border/70 bg-card p-4 text-center transition-all duration-300 lg:w-[calc(25%-0.5625rem)] hover:border-primary/40 hover:shadow-xl hover:shadow-primary/5 hover:-translate-y-1.5 hover:bg-card/80"
               {...reveal({ y: 16, delay: index * 0.04 })}
             >
               <Link href={service.link} className="block">
@@ -822,46 +795,15 @@ export default function HomePage({ database }: { database: HomeDatabase | null }
 
       {database && <LatestPosts posts={database.posts} />}
       {database && <ContactPreview contact={database.contact} />}
+      <FaqSection items={faqs} intro="Answers to what organisations ask us most." />
 
-      {/* ─── 11. CTA ─── */}
-      <section className="mx-auto max-w-7xl px-4 pb-16 sm:px-6 lg:px-8 lg:pb-20">
-        <div className="relative overflow-hidden rounded-2xl border border-primary/20 bg-gradient-to-br from-primary/8 via-background to-primary/5 px-6 py-12 text-center sm:px-10 shadow-lg shadow-primary/5">
-          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,_#0EA5E9_0%,_transparent_60%)] opacity-[0.04]" />
-          <div className="relative mx-auto max-w-2xl">
-            <Zap className="mx-auto size-8 text-primary" />
-            <h2 className="mt-3 font-display text-2xl font-bold text-foreground sm:text-3xl lg:text-4xl">
-              Ready to secure your infrastructure with a 30‑minute SLA?
-            </h2>
-            <p className="mt-3 text-sm text-muted-foreground">
-              Talk to our engineering team about servers, CCTV, networking, licensing and managed
-              support — nationwide across Pakistan.
-            </p>
-            <div className="mt-6 flex flex-col justify-center gap-3 sm:flex-row">
-              <Button
-                asChild
-                size="lg"
-                className="h-12 px-6 text-sm bg-primary text-primary-foreground shadow-lg shadow-primary/30 hover:shadow-xl hover:shadow-primary/40 transition-all hover:scale-[1.02] active:scale-[0.98]"
-              >
-                <Link href="/contact#request">
-                  Request a Quote
-                  <ArrowRight className="size-4" />
-                </Link>
-              </Button>
-              <Button
-                asChild
-                variant="outline"
-                size="lg"
-                className="h-12 border-border bg-background/50 px-6 text-sm text-foreground hover:bg-accent hover:border-primary/30 transition-all"
-              >
-                <Link href="/services">
-                  <PhoneCall className="size-4" />
-                  View SLA Models
-                </Link>
-              </Button>
-            </div>
-          </div>
-        </div>
-      </section>
+      <CtaBand
+        title="Ready to secure your infrastructure with a 30‑minute SLA?"
+        text="Talk to our engineering team about servers, CCTV, networking, licensing and managed support — nationwide across Pakistan."
+        primary={{ href: "/contact#request", label: "Request a Quote" }}
+        secondary={{ href: "/services", label: "View SLA Models" }}
+        contact={contact}
+      />
     </>
   );
 }

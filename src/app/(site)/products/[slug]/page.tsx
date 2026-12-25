@@ -8,8 +8,9 @@ import { ProductActions } from "@/components/shop/product-actions";
 import { ProductCard } from "@/components/shop/product-card";
 import { StockBadge } from "@/components/shop/stock-badge";
 import { breadcrumbSchema, company, siteConfig } from "@/data/companyData";
-import { getProduct, getProducts, type Product } from "@/lib/public-data";
+import { getProduct, getProducts, type Product, getContact } from "@/lib/public-data";
 import { pageMetadata } from "@/lib/seo";
+import { PriceNotice } from "@/components/marketing/price-notice";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -60,6 +61,7 @@ export default async function Page({ params }: Props) {
     ["SKU", product.sku],
   ].filter((fact): fact is [string, string] => Boolean(fact[1]));
 
+  const contact = await getContact();
   return (
     <>
       <JsonLd
@@ -107,6 +109,7 @@ export default async function Page({ params }: Props) {
                 <span className="text-sm font-semibold text-hero-accent">Price on request</span>
               </div>
               <ProductActions productId={product.id} path={path} stock={product.stock} />
+              <PriceNotice contact={contact} about={product.name} className="max-w-2xl" />
             </div>
           </div>
         </div>

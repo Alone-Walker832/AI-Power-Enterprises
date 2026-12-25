@@ -10,6 +10,7 @@ import {
   datacenterFaqs,
 } from "@/content/datacenter";
 import { DataCentreView } from "@/views/datacenter";
+import { getFaqs } from "@/lib/public-data";
 
 export const metadata: Metadata = pageMetadata({
   path: PAGE_PATH,
@@ -19,7 +20,8 @@ export const metadata: Metadata = pageMetadata({
   imageAlt: "Data Centre Solutions — AI Power Enterprises",
 });
 
-export default function Page() {
+export default async function Page() {
+  const faqs = await getFaqs(PAGE_PATH, datacenterFaqs);
   const dcService = services.find((s) => s.slug === "datacenter");
   const serviceLd = dcService ? serviceSchema(dcService) : null;
   const breadcrumbLd = breadcrumbSchema([
@@ -27,12 +29,12 @@ export default function Page() {
     { name: "Services", url: "/services" },
     { name: "Data Centre", url: PAGE_PATH },
   ]);
-  const faqLd = faqPageSchema(datacenterFaqs);
+  const faqLd = faqPageSchema(faqs);
 
   return (
     <>
       <JsonLd data={[serviceLd, breadcrumbLd, faqLd]} />
-      <DataCentreView />
+      <DataCentreView faqs={faqs} />
     </>
   );
 }

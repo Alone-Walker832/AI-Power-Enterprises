@@ -33,7 +33,7 @@ export async function POST(request: Request): Promise<Response> {
         method: "POST",
         headers: { "content-type": "application/json", "x-goog-api-key": apiKey },
         body: JSON.stringify({
-          systemInstruction: { parts: [{ text: systemPrompt }] },
+          systemInstruction: { parts: [{ text: await systemPrompt() }] },
           contents: parsed.data.messages.map((message) => ({
             role: message.role === "bot" ? "model" : "user",
             parts: [{ text: message.text }],

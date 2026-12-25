@@ -16,7 +16,8 @@ export function DashboardNav() {
   const pathname = usePathname();
   return (
     <nav aria-label="Account" className="md:w-52 md:shrink-0">
-      <ul className="flex gap-1 overflow-x-auto md:flex-col">
+      {/* Phones get equal columns, so no tab is ever pushed off the screen. */}
+      <ul className="grid auto-cols-fr grid-flow-col gap-1 md:flex md:flex-col">
         {ITEMS.map(({ href, label, icon: Icon }) => {
           const active = pathname === href;
           return (
@@ -25,7 +26,7 @@ export function DashboardNav() {
                 href={href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "flex items-center gap-2.5 rounded-xl px-4 py-2.5 text-sm font-medium whitespace-nowrap transition-colors",
+                  "flex flex-col items-center gap-1 rounded-xl px-1 py-2 text-[11px] font-medium whitespace-nowrap transition-colors md:flex-row md:gap-2.5 md:px-4 md:py-2.5 md:text-sm",
                   active
                     ? "bg-primary text-primary-foreground shadow-md shadow-primary/25"
                     : "text-muted-foreground hover:bg-primary/10 hover:text-foreground",

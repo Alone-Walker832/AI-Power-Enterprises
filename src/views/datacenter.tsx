@@ -1,6 +1,5 @@
 import { reveal } from "@/lib/reveal";
 import Link from "next/link";
-import Image from "next/image";
 import {
   Server,
   Layers,
@@ -15,18 +14,18 @@ import {
   Plug,
   Network,
   Camera,
-  PhoneCall,
-  MessageCircle,
-  Mail,
-  Sparkles,
   Activity,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { PremiumHero } from "@/components/sections/PremiumHero";
-import { partners, company, services, whatsappLink, telLink } from "@/data/companyData";
-import { datacenterFaqs } from "@/content/datacenter";
+import { services } from "@/data/companyData";
+import { FaqSection } from "@/components/marketing/faq-section";
+import { CtaBand } from "@/components/marketing/cta-band";
+import { PartnerLogo } from "@/components/marketing/partner-logo";
+import { getContact, partnersNamed, type Faq } from "@/lib/public-data";
+import { PriceNotice } from "@/components/marketing/price-notice";
 
 // ═══════════════════════════════════════════════════════════════════
 // DATA
@@ -117,15 +116,18 @@ const valueHighlights = [
 ];
 
 // Datacenter-relevant partners (with logos) + text-only vendors
-const dcPartners = partners.filter((p) =>
-  ["Hewlett Packard Enterprise", "Dell Technologies", "Cisco Systems"].includes(p.name),
-);
 const dcTextVendors = ["APC by Schneider", "Vertiv"];
 
 // ═══════════════════════════════════════════════════════════════════
 // MAIN PAGE
 // ═══════════════════════════════════════════════════════════════════
-export function DataCentreView() {
+export async function DataCentreView({ faqs }: { faqs: Faq[] }) {
+  const contact = await getContact();
+  const dcPartners = await partnersNamed(
+    "Hewlett Packard Enterprise",
+    "Dell Technologies",
+    "Cisco Systems",
+  );
   const relatedServices = services.filter((s) =>
     ["servers", "storage", "networking"].includes(s.slug),
   );
@@ -372,15 +374,7 @@ export function DataCentreView() {
               key={partner.name}
               className="flex flex-col items-center justify-center gap-2 rounded-xl border border-border bg-card p-4 text-center shadow-sm transition-all hover:border-primary/30 hover:shadow-md"
             >
-              <Image
-                src={partner.logo}
-                alt={`${partner.name} — data centre partner`}
-                className="h-8 w-auto object-contain opacity-80 dark:opacity-90"
-                loading="lazy"
-                decoding="async"
-                width={80}
-                height={32}
-              />
+              <PartnerLogo partner={partner} />
               <p className="text-[10px] font-medium text-muted-foreground sm:text-xs">
                 {partner.name}
               </p>
@@ -402,55 +396,14 @@ export function DataCentreView() {
         </div>
       </section>
 
-      {/* ═══ FAQ ═══ */}
-      <section className="border-t border-border bg-card/30 py-9 sm:py-12 lg:py-16">
-        <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
-          <div className="mx-auto max-w-2xl text-center">
-            <Badge variant="secondary" className="mb-4">
-              FAQ
-            </Badge>
-            <h2 className="font-display text-2xl font-bold sm:text-3xl lg:text-4xl">
-              Frequently Asked <span className="text-gradient">Questions</span>
-            </h2>
-            <p className="mt-3 text-sm text-muted-foreground sm:text-base">
-              Common questions about data centre design, build and operations.
-            </p>
-          </div>
+      <div className="mx-auto max-w-4xl px-4 py-10 sm:px-6 lg:px-8">
+        <PriceNotice contact={contact} />
+      </div>
 
-          <div className="mt-8 space-y-3">
-            {datacenterFaqs.map((faq, index) => (
-              <details
-                key={faq.question}
-                className="group rounded-xl border border-border bg-card shadow-sm transition-all hover:border-primary/30 hover:shadow-md [&_summary::-webkit-details-marker]:hidden"
-                {...reveal({ y: 10, delay: index * 0.04 })}
-              >
-                <summary className="flex cursor-pointer items-start justify-between gap-3 p-4 sm:p-5">
-                  <h3 className="text-left text-sm font-semibold sm:text-base">{faq.question}</h3>
-                  <span
-                    className="mt-0.5 inline-flex size-5 shrink-0 items-center justify-center rounded-full border border-border text-muted-foreground transition-transform group-open:rotate-90"
-                    aria-hidden="true"
-                  >
-                    <svg
-                      className="size-3"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2.5"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    >
-                      <polyline points="9 18 15 12 9 6" />
-                    </svg>
-                  </span>
-                </summary>
-                <div className="border-t border-border/60 px-4 pb-4 pt-3 text-sm text-muted-foreground sm:px-5 sm:pb-5">
-                  {faq.answer}
-                </div>
-              </details>
-            ))}
-          </div>
-        </div>
-      </section>
+      <FaqSection
+        items={faqs}
+        intro="Common questions about data centre design, build and operations."
+      />
 
       {/* ═══ RELATED SERVICES ═══ */}
       <section className="mx-auto max-w-7xl px-4 py-9 sm:px-6 sm:py-12 lg:px-8 lg:py-16">
@@ -498,69 +451,13 @@ export function DataCentreView() {
         </div>
       </section>
 
-      {/* ═══ FINAL CTA + CONTACT STRIP ═══ */}
-      <section className="mx-auto max-w-7xl px-4 pb-9 sm:px-6 sm:pb-12 lg:px-8 lg:pb-16">
-        <div className="hero-surface relative overflow-hidden rounded-2xl border border-hero-border px-5 py-10 text-center sm:px-10 sm:py-12">
-          <div className="grid-pattern absolute inset-0 opacity-20" aria-hidden="true" />
-          <div className="relative mx-auto max-w-2xl">
-            <Sparkles className="mx-auto size-8 text-hero-accent" aria-hidden="true" />
-            <h2 className="mt-3 font-display text-xl font-bold text-hero-foreground sm:text-2xl lg:text-3xl xl:text-4xl">
-              Ready to Build Your Data Centre?
-            </h2>
-            <p className="mt-3 text-sm text-hero-muted sm:text-base">
-              Book a site survey with our certified engineers — and get a full design proposal with
-              SLA-backed support.
-            </p>
-
-            <div className="mt-6 flex flex-col justify-center gap-3 sm:flex-row">
-              <Button asChild size="lg" className="glow-ring w-full sm:w-auto">
-                <Link href="/contact#request">
-                  Book Site Survey
-                  <ArrowRight className="ml-2 size-4" aria-hidden="true" />
-                </Link>
-              </Button>
-              <Button
-                asChild
-                variant="outline"
-                size="lg"
-                className="w-full border-hero-border text-hero-foreground hover:bg-hero-foreground/10 sm:w-auto"
-              >
-                <Link href="/services">Explore All Services</Link>
-              </Button>
-            </div>
-
-            {/* Contact strip */}
-            <div className="mt-8 flex flex-wrap items-center justify-center gap-x-5 gap-y-3 text-xs text-hero-muted sm:text-sm">
-              <a
-                href={telLink()}
-                className="inline-flex items-center gap-1.5 transition-colors hover:text-hero-accent"
-                aria-label={`Call ${company.phone}`}
-              >
-                <PhoneCall className="size-3.5" aria-hidden="true" />
-                {company.phone}
-              </a>
-              <a
-                href={whatsappLink}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 transition-colors hover:text-hero-accent"
-                aria-label="Chat on WhatsApp"
-              >
-                <MessageCircle className="size-3.5" aria-hidden="true" />
-                WhatsApp
-              </a>
-              <a
-                href={`mailto:${company.emails.sales}`}
-                className="inline-flex items-center gap-1.5 transition-colors hover:text-hero-accent"
-                aria-label={`Email ${company.emails.sales}`}
-              >
-                <Mail className="size-3.5" aria-hidden="true" />
-                {company.emails.sales}
-              </a>
-            </div>
-          </div>
-        </div>
-      </section>
+      <CtaBand
+        title="Ready to Build Your Data Centre?"
+        text="Book a site survey with our certified engineers — and get a full design proposal with SLA-backed support."
+        primary={{ href: "/contact#request", label: "Book Site Survey" }}
+        secondary={{ href: "/services", label: "Explore All Services" }}
+        contact={contact}
+      />
     </>
   );
 }

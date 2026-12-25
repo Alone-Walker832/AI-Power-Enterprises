@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import Image from "next/image";
-import { useState } from "react";
+import { useState, createContext, useContext } from "react";
 import { reveal } from "@/lib/reveal";
 import {
   Server,
@@ -19,7 +19,7 @@ import {
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { whatsappLinkWith } from "@/data/companyData";
+import { whatsappWith, type Contact } from "@/lib/public-map";
 import partnerHp from "@/assets/partners/hp.jpeg";
 import partnerDell from "@/assets/partners/dell.jpeg";
 import type { StaticImageData } from "next/image";
@@ -28,7 +28,11 @@ import type { CatalogServer } from "@/lib/catalog";
 // ═══════════════════════════════════════════════════════════════════
 // SERVER CARD
 // ═══════════════════════════════════════════════════════════════════
+// Every card opens a chat on the number saved in Settings.
+const ContactContext = createContext<Contact | null>(null);
+
 function ServerCard({ server, index }: { server: CatalogServer; index: number }) {
+  const contact = useContext(ContactContext)!;
   const isHpe = server.brand === "hpe";
   const logo = isHpe ? partnerHp : partnerDell;
   const brandColor = isHpe
@@ -171,7 +175,8 @@ function ServerCard({ server, index }: { server: CatalogServer; index: number })
                 e.preventDefault();
                 e.stopPropagation();
                 window.open(
-                  whatsappLinkWith(
+                  whatsappWith(
+                    contact,
                     `Hi, I'm interested in the ${server.model}. Please provide pricing and availability in Pakistan.`,
                   ),
                   "_blank",
@@ -265,7 +270,13 @@ function FormFactorTab({
 // ═══════════════════════════════════════════════════════════════════
 // MAIN PAGE
 // ═══════════════════════════════════════════════════════════════════
-export function ServerCatalog({ servers }: { servers: CatalogServer[] }) {
+export function ServerCatalog({
+  servers,
+  contact,
+}: {
+  servers: CatalogServer[];
+  contact: Contact;
+}) {
   const hpeServers = servers.filter((s) => s.brand === "hpe");
   const dell = servers.filter((s) => s.brand === "dell");
   const dellFeatured = dell.filter((s) => s.category === "featured-2u");
@@ -307,311 +318,313 @@ export function ServerCatalog({ servers }: { servers: CatalogServer[] }) {
   const show4U = dellFormFactor === "all" || dellFormFactor === "4u";
 
   return (
-    <>
-      {/* ═══ COMPACT HERO ═══ */}
-      <section className="relative overflow-hidden bg-gradient-to-br from-hero via-hero/95 to-hero/85 py-8 sm:py-10">
-        <div className="grid-pattern absolute inset-0 opacity-20" aria-hidden="true" />
-        <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="max-w-3xl">
-            <Badge className="border-primary/30 bg-primary/20 text-[10px] font-semibold uppercase tracking-widest text-primary sm:text-xs mb-3">
-              <Server className="mr-1.5 size-3.5" />
-              Server Catalog
-            </Badge>
-            <h1 className="font-display text-2xl font-bold text-hero-foreground sm:text-3xl lg:text-4xl xl:text-5xl leading-tight">
-              HPE &amp; Dell <span className="text-gradient">Server Catalog</span>
-            </h1>
-            <p className="mt-3 text-sm text-hero-muted sm:text-base max-w-2xl">
-              Complete catalog of HPE ProLiant and Dell PowerEdge servers — supply, deployment,
-              firmware lifecycle and 24/7 SLA support across Pakistan.
-            </p>
-            <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-hero-muted">
-              {[
-                { icon: Layers, label: `${hpeServers.length} HPE ProLiant models` },
-                { icon: Server, label: `${totalDell} Dell PowerEdge models` },
-                { icon: ShieldCheck, label: "30-min SLA support" },
-                { icon: Zap, label: "Gen9 → Gen17 coverage" },
-              ].map(({ icon: Icon, label }) => (
-                <span key={label} className="inline-flex items-center gap-1.5">
-                  <Icon className="size-3.5 text-hero-accent" />
-                  {label}
-                </span>
-              ))}
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* ═══ STICKY FILTER BAR ═══ */}
-      <div className="sticky top-[5.875rem] z-30 sm:top-[6.5rem] border-b border-border bg-background/90 backdrop-blur-md">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-col gap-3 py-3 sm:flex-row sm:items-center sm:justify-between">
-            {/* Brand filter */}
-            <div className="flex items-center gap-1.5">
-              <Filter className="size-3.5 shrink-0 text-muted-foreground" />
-              <span className="text-xs font-medium text-muted-foreground mr-1">Brand:</span>
-              {(["all", "dell", "hpe"] as const).map((f) => (
-                <button
-                  key={f}
-                  onClick={() => setBrandFilter(f)}
-                  className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-all ${
-                    brandFilter === f
-                      ? "bg-primary text-primary-foreground shadow-sm"
-                      : "bg-muted/60 text-muted-foreground hover:bg-muted hover:text-foreground"
-                  }`}
-                >
-                  {f === "all" ? "All" : f === "hpe" ? "HPE" : "Dell"}
-                </button>
-              ))}
-            </div>
-
-            {/* Search */}
-            <div className="relative flex-1 max-w-xs">
-              <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground" />
-              <input
-                type="search"
-                placeholder="Search model e.g. R740, DL380..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="h-8 w-full rounded-lg border border-border bg-muted/40 pl-8 pr-3 text-xs outline-none focus:border-primary/50 focus:ring-1 focus:ring-primary/30"
-              />
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-10 lg:px-8 lg:py-12 space-y-16">
-        {/* ═══════════════════════════════════════════════════════
-            DELL SECTION
-        ═══════════════════════════════════════════════════════ */}
-        {showDell && (
-          <section>
-            <SectionHeader
-              brand="Dell PowerEdge"
-              logo={partnerDell}
-              count={totalDell}
-              subtitle="1U · 2U · 4U rack servers, 12th Gen through 17th Gen"
-            />
-
-            {/* Dell form factor sub-filter */}
-            <div className="flex flex-wrap items-center gap-2 mb-8 p-3 rounded-xl bg-muted/30 border border-border/60">
-              <span className="text-xs font-medium text-muted-foreground">Form Factor:</span>
-              <FormFactorTab
-                label="All"
-                count={totalDell}
-                active={dellFormFactor === "all"}
-                onClick={() => setDellFormFactor("all")}
-              />
-              <FormFactorTab
-                label="1U Rack"
-                count={dell1UServers.length}
-                active={dellFormFactor === "1u"}
-                onClick={() => {
-                  setDellFormFactor("1u");
-                  setTimeout(
-                    () =>
-                      document
-                        .getElementById("dell-1u")
-                        ?.scrollIntoView({ behavior: "smooth", block: "start" }),
-                    80,
-                  );
-                }}
-              />
-              <FormFactorTab
-                label="2U Rack"
-                count={dellFeatured.length + dell2UServers.length}
-                active={dellFormFactor === "2u"}
-                onClick={() => {
-                  setDellFormFactor("2u");
-                  setTimeout(
-                    () =>
-                      document
-                        .getElementById("dell-2u")
-                        ?.scrollIntoView({ behavior: "smooth", block: "start" }),
-                    80,
-                  );
-                }}
-              />
-              <FormFactorTab
-                label="4U Rack"
-                count={dell4UServers.length}
-                active={dellFormFactor === "4u"}
-                onClick={() => {
-                  setDellFormFactor("4u");
-                  setTimeout(
-                    () =>
-                      document
-                        .getElementById("dell-4u")
-                        ?.scrollIntoView({ behavior: "smooth", block: "start" }),
-                    80,
-                  );
-                }}
-              />
-            </div>
-
-            {/* Featured 2U */}
-            {showFeatured && (
-              <div className="mb-10">
-                <div className="flex items-center gap-2 mb-4">
-                  <div className="h-px flex-1 bg-border" />
-                  <span className="rounded-full bg-primary/10 px-3 py-1 text-[10px] font-bold uppercase tracking-widest text-primary border border-primary/20">
-                    Featured 2U Models
-                  </span>
-                  <div className="h-px flex-1 bg-border" />
-                </div>
-                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                  {dellAllFeatured.map((server, i) => (
-                    <ServerCard key={server.slug} server={server} index={i} />
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {/* 1U Servers */}
-            {show1U && (
-              <div id="dell-1u" className="mb-10">
-                <div className="flex items-center gap-2 mb-4">
-                  <div className="h-px flex-1 bg-border" />
-                  <span className="rounded-full bg-muted px-3 py-1 text-[10px] font-bold uppercase tracking-widest text-muted-foreground border border-border">
-                    1U Rack Servers — {filteredDell1U.length} models
-                  </span>
-                  <div className="h-px flex-1 bg-border" />
-                </div>
-                {filteredDell1U.length > 0 ? (
-                  <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-                    {filteredDell1U.map((server, i) => (
-                      <ServerCard key={server.slug} server={server} index={i} />
-                    ))}
-                  </div>
-                ) : (
-                  <p className="text-center text-sm text-muted-foreground py-8">
-                    No 1U models match your search.
-                  </p>
-                )}
-              </div>
-            )}
-
-            {/* 2U Servers */}
-            {show2U && (
-              <div id="dell-2u" className="mb-10">
-                <div className="flex items-center gap-2 mb-4">
-                  <div className="h-px flex-1 bg-border" />
-                  <span className="rounded-full bg-muted px-3 py-1 text-[10px] font-bold uppercase tracking-widest text-muted-foreground border border-border">
-                    2U Rack Servers — {filteredDell2U.length} models
-                  </span>
-                  <div className="h-px flex-1 bg-border" />
-                </div>
-                {filteredDell2U.length > 0 ? (
-                  <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-                    {filteredDell2U.map((server, i) => (
-                      <ServerCard key={server.slug} server={server} index={i} />
-                    ))}
-                  </div>
-                ) : (
-                  <p className="text-center text-sm text-muted-foreground py-8">
-                    No 2U models match your search.
-                  </p>
-                )}
-              </div>
-            )}
-
-            {/* 4U Servers */}
-            {show4U && (
-              <div id="dell-4u">
-                <div className="flex items-center gap-2 mb-4">
-                  <div className="h-px flex-1 bg-border" />
-                  <span className="rounded-full bg-muted px-3 py-1 text-[10px] font-bold uppercase tracking-widest text-muted-foreground border border-border">
-                    4U Rack Servers — {filteredDell4U.length} models
-                  </span>
-                  <div className="h-px flex-1 bg-border" />
-                </div>
-                {filteredDell4U.length > 0 ? (
-                  <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-                    {filteredDell4U.map((server, i) => (
-                      <ServerCard key={server.slug} server={server} index={i} />
-                    ))}
-                  </div>
-                ) : (
-                  <p className="text-center text-sm text-muted-foreground py-8">
-                    No 4U models match your search.
-                  </p>
-                )}
-              </div>
-            )}
-          </section>
-        )}
-
-        {/* ═══════════════════════════════════════════════════════
-            HPE SECTION
-        ═══════════════════════════════════════════════════════ */}
-        {showHpe && (
-          <section>
-            <SectionHeader
-              brand="HPE ProLiant"
-              logo={partnerHp}
-              count={hpeServers.length}
-              subtitle="DL380 series — Gen9 through Gen12"
-            />
-
-            {/* Generation timeline indicator */}
-            <div className="mb-6 flex items-center gap-0 overflow-x-auto pb-1">
-              {hpeServers.map((s, i) => (
-                <div key={s.slug} className="flex items-center shrink-0">
-                  <div className="rounded-full bg-[#01A982]/10 border border-[#01A982]/30 px-3 py-1 text-[10px] font-bold text-[#00755A] dark:text-[#01A982]">
-                    {s.generation}
-                  </div>
-                  {i < hpeServers.length - 1 && (
-                    <ChevronRight className="size-3.5 text-muted-foreground/50 mx-0.5" />
-                  )}
-                </div>
-              ))}
-            </div>
-
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
-              {filteredHpe.map((server, i) => (
-                <ServerCard key={server.slug} server={server} index={i} />
-              ))}
-            </div>
-
-            {filteredHpe.length === 0 && (
-              <p className="text-center text-sm text-muted-foreground py-8">
-                No HPE models match your search.
+    <ContactContext.Provider value={contact}>
+      <>
+        {/* ═══ COMPACT HERO ═══ */}
+        <section className="relative overflow-hidden bg-gradient-to-br from-hero via-hero/95 to-hero/85 py-8 sm:py-10">
+          <div className="grid-pattern absolute inset-0 opacity-20" aria-hidden="true" />
+          <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+            <div className="max-w-3xl">
+              <Badge className="border-primary/30 bg-primary/20 text-[10px] font-semibold uppercase tracking-widest text-primary sm:text-xs mb-3">
+                <Server className="mr-1.5 size-3.5" />
+                Server Catalog
+              </Badge>
+              <h1 className="font-display text-2xl font-bold text-hero-foreground sm:text-3xl lg:text-4xl xl:text-5xl leading-tight">
+                HPE &amp; Dell <span className="text-gradient">Server Catalog</span>
+              </h1>
+              <p className="mt-3 text-sm text-hero-muted sm:text-base max-w-2xl">
+                Complete catalog of HPE ProLiant and Dell PowerEdge servers — supply, deployment,
+                firmware lifecycle and 24/7 SLA support across Pakistan.
               </p>
-            )}
-          </section>
-        )}
-
-        {/* ═══ BOTTOM CTA ═══ */}
-        <section className="relative rounded-2xl border border-hero-border bg-gradient-to-br from-hero to-hero/80 px-6 py-8 text-center overflow-hidden">
-          <div
-            className="grid-pattern absolute inset-0 opacity-10 rounded-2xl pointer-events-none"
-            aria-hidden="true"
-          />
-          <Server className="mx-auto size-8 text-hero-accent mb-3" />
-          <h2 className="font-display text-xl font-bold text-hero-foreground sm:text-2xl">
-            Need a Quote or Technical Advice?
-          </h2>
-          <p className="mt-2 text-sm text-hero-muted max-w-xl mx-auto">
-            Our certified HPE and Dell engineers will size the right server for your workload —
-            virtualisation, database, AI, or HPC.
-          </p>
-          <div className="mt-5 flex flex-col sm:flex-row justify-center gap-3">
-            <Button asChild size="lg" className="glow-ring">
-              <Link href="/contact#request">
-                Request Server Quote
-                <ArrowRight className="ml-2 size-4" />
-              </Link>
-            </Button>
-            <Button
-              asChild
-              variant="outline"
-              size="lg"
-              className="border-hero-border text-hero-foreground hover:bg-hero-foreground/10"
-            >
-              <Link href="/sla">View SLA Cover</Link>
-            </Button>
+              <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-hero-muted">
+                {[
+                  { icon: Layers, label: `${hpeServers.length} HPE ProLiant models` },
+                  { icon: Server, label: `${totalDell} Dell PowerEdge models` },
+                  { icon: ShieldCheck, label: "30-min SLA support" },
+                  { icon: Zap, label: "Gen9 → Gen17 coverage" },
+                ].map(({ icon: Icon, label }) => (
+                  <span key={label} className="inline-flex items-center gap-1.5">
+                    <Icon className="size-3.5 text-hero-accent" />
+                    {label}
+                  </span>
+                ))}
+              </div>
+            </div>
           </div>
         </section>
-      </div>
-    </>
+
+        {/* ═══ STICKY FILTER BAR ═══ */}
+        <div className="sticky top-[5.875rem] z-30 sm:top-[6.5rem] border-b border-border bg-background/90 backdrop-blur-md">
+          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+            <div className="flex flex-col gap-3 py-3 sm:flex-row sm:items-center sm:justify-between">
+              {/* Brand filter */}
+              <div className="flex items-center gap-1.5">
+                <Filter className="size-3.5 shrink-0 text-muted-foreground" />
+                <span className="text-xs font-medium text-muted-foreground mr-1">Brand:</span>
+                {(["all", "dell", "hpe"] as const).map((f) => (
+                  <button
+                    key={f}
+                    onClick={() => setBrandFilter(f)}
+                    className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-all ${
+                      brandFilter === f
+                        ? "bg-primary text-primary-foreground shadow-sm"
+                        : "bg-muted/60 text-muted-foreground hover:bg-muted hover:text-foreground"
+                    }`}
+                  >
+                    {f === "all" ? "All" : f === "hpe" ? "HPE" : "Dell"}
+                  </button>
+                ))}
+              </div>
+
+              {/* Search */}
+              <div className="relative flex-1 max-w-xs">
+                <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground" />
+                <input
+                  type="search"
+                  placeholder="Search model e.g. R740, DL380..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className="h-8 w-full rounded-lg border border-border bg-muted/40 pl-8 pr-3 text-xs outline-none focus:border-primary/50 focus:ring-1 focus:ring-primary/30"
+                />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-10 lg:px-8 lg:py-12 space-y-16">
+          {/* ═══════════════════════════════════════════════════════
+            DELL SECTION
+        ═══════════════════════════════════════════════════════ */}
+          {showDell && (
+            <section>
+              <SectionHeader
+                brand="Dell PowerEdge"
+                logo={partnerDell}
+                count={totalDell}
+                subtitle="1U · 2U · 4U rack servers, 12th Gen through 17th Gen"
+              />
+
+              {/* Dell form factor sub-filter */}
+              <div className="flex flex-wrap items-center gap-2 mb-8 p-3 rounded-xl bg-muted/30 border border-border/60">
+                <span className="text-xs font-medium text-muted-foreground">Form Factor:</span>
+                <FormFactorTab
+                  label="All"
+                  count={totalDell}
+                  active={dellFormFactor === "all"}
+                  onClick={() => setDellFormFactor("all")}
+                />
+                <FormFactorTab
+                  label="1U Rack"
+                  count={dell1UServers.length}
+                  active={dellFormFactor === "1u"}
+                  onClick={() => {
+                    setDellFormFactor("1u");
+                    setTimeout(
+                      () =>
+                        document
+                          .getElementById("dell-1u")
+                          ?.scrollIntoView({ behavior: "smooth", block: "start" }),
+                      80,
+                    );
+                  }}
+                />
+                <FormFactorTab
+                  label="2U Rack"
+                  count={dellFeatured.length + dell2UServers.length}
+                  active={dellFormFactor === "2u"}
+                  onClick={() => {
+                    setDellFormFactor("2u");
+                    setTimeout(
+                      () =>
+                        document
+                          .getElementById("dell-2u")
+                          ?.scrollIntoView({ behavior: "smooth", block: "start" }),
+                      80,
+                    );
+                  }}
+                />
+                <FormFactorTab
+                  label="4U Rack"
+                  count={dell4UServers.length}
+                  active={dellFormFactor === "4u"}
+                  onClick={() => {
+                    setDellFormFactor("4u");
+                    setTimeout(
+                      () =>
+                        document
+                          .getElementById("dell-4u")
+                          ?.scrollIntoView({ behavior: "smooth", block: "start" }),
+                      80,
+                    );
+                  }}
+                />
+              </div>
+
+              {/* Featured 2U */}
+              {showFeatured && (
+                <div className="mb-10">
+                  <div className="flex items-center gap-2 mb-4">
+                    <div className="h-px flex-1 bg-border" />
+                    <span className="rounded-full bg-primary/10 px-3 py-1 text-[10px] font-bold uppercase tracking-widest text-primary border border-primary/20">
+                      Featured 2U Models
+                    </span>
+                    <div className="h-px flex-1 bg-border" />
+                  </div>
+                  <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                    {dellAllFeatured.map((server, i) => (
+                      <ServerCard key={server.slug} server={server} index={i} />
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* 1U Servers */}
+              {show1U && (
+                <div id="dell-1u" className="mb-10">
+                  <div className="flex items-center gap-2 mb-4">
+                    <div className="h-px flex-1 bg-border" />
+                    <span className="rounded-full bg-muted px-3 py-1 text-[10px] font-bold uppercase tracking-widest text-muted-foreground border border-border">
+                      1U Rack Servers — {filteredDell1U.length} models
+                    </span>
+                    <div className="h-px flex-1 bg-border" />
+                  </div>
+                  {filteredDell1U.length > 0 ? (
+                    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                      {filteredDell1U.map((server, i) => (
+                        <ServerCard key={server.slug} server={server} index={i} />
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="text-center text-sm text-muted-foreground py-8">
+                      No 1U models match your search.
+                    </p>
+                  )}
+                </div>
+              )}
+
+              {/* 2U Servers */}
+              {show2U && (
+                <div id="dell-2u" className="mb-10">
+                  <div className="flex items-center gap-2 mb-4">
+                    <div className="h-px flex-1 bg-border" />
+                    <span className="rounded-full bg-muted px-3 py-1 text-[10px] font-bold uppercase tracking-widest text-muted-foreground border border-border">
+                      2U Rack Servers — {filteredDell2U.length} models
+                    </span>
+                    <div className="h-px flex-1 bg-border" />
+                  </div>
+                  {filteredDell2U.length > 0 ? (
+                    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                      {filteredDell2U.map((server, i) => (
+                        <ServerCard key={server.slug} server={server} index={i} />
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="text-center text-sm text-muted-foreground py-8">
+                      No 2U models match your search.
+                    </p>
+                  )}
+                </div>
+              )}
+
+              {/* 4U Servers */}
+              {show4U && (
+                <div id="dell-4u">
+                  <div className="flex items-center gap-2 mb-4">
+                    <div className="h-px flex-1 bg-border" />
+                    <span className="rounded-full bg-muted px-3 py-1 text-[10px] font-bold uppercase tracking-widest text-muted-foreground border border-border">
+                      4U Rack Servers — {filteredDell4U.length} models
+                    </span>
+                    <div className="h-px flex-1 bg-border" />
+                  </div>
+                  {filteredDell4U.length > 0 ? (
+                    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                      {filteredDell4U.map((server, i) => (
+                        <ServerCard key={server.slug} server={server} index={i} />
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="text-center text-sm text-muted-foreground py-8">
+                      No 4U models match your search.
+                    </p>
+                  )}
+                </div>
+              )}
+            </section>
+          )}
+
+          {/* ═══════════════════════════════════════════════════════
+            HPE SECTION
+        ═══════════════════════════════════════════════════════ */}
+          {showHpe && (
+            <section>
+              <SectionHeader
+                brand="HPE ProLiant"
+                logo={partnerHp}
+                count={hpeServers.length}
+                subtitle="DL380 series — Gen9 through Gen12"
+              />
+
+              {/* Generation timeline indicator */}
+              <div className="mb-6 flex items-center gap-0 overflow-x-auto pb-1">
+                {hpeServers.map((s, i) => (
+                  <div key={s.slug} className="flex items-center shrink-0">
+                    <div className="rounded-full bg-[#01A982]/10 border border-[#01A982]/30 px-3 py-1 text-[10px] font-bold text-[#00755A] dark:text-[#01A982]">
+                      {s.generation}
+                    </div>
+                    {i < hpeServers.length - 1 && (
+                      <ChevronRight className="size-3.5 text-muted-foreground/50 mx-0.5" />
+                    )}
+                  </div>
+                ))}
+              </div>
+
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+                {filteredHpe.map((server, i) => (
+                  <ServerCard key={server.slug} server={server} index={i} />
+                ))}
+              </div>
+
+              {filteredHpe.length === 0 && (
+                <p className="text-center text-sm text-muted-foreground py-8">
+                  No HPE models match your search.
+                </p>
+              )}
+            </section>
+          )}
+
+          {/* ═══ BOTTOM CTA ═══ */}
+          <section className="relative rounded-2xl border border-hero-border bg-gradient-to-br from-hero to-hero/80 px-6 py-8 text-center overflow-hidden">
+            <div
+              className="grid-pattern absolute inset-0 opacity-10 rounded-2xl pointer-events-none"
+              aria-hidden="true"
+            />
+            <Server className="mx-auto size-8 text-hero-accent mb-3" />
+            <h2 className="font-display text-xl font-bold text-hero-foreground sm:text-2xl">
+              Need a Quote or Technical Advice?
+            </h2>
+            <p className="mt-2 text-sm text-hero-muted max-w-xl mx-auto">
+              Our certified HPE and Dell engineers will size the right server for your workload —
+              virtualisation, database, AI, or HPC.
+            </p>
+            <div className="mt-5 flex flex-col sm:flex-row justify-center gap-3">
+              <Button asChild size="lg" className="glow-ring">
+                <Link href="/contact#request">
+                  Request Server Quote
+                  <ArrowRight className="ml-2 size-4" />
+                </Link>
+              </Button>
+              <Button
+                asChild
+                variant="outline"
+                size="lg"
+                className="border-hero-border text-hero-foreground hover:bg-hero-foreground/10"
+              >
+                <Link href="/sla">View SLA Cover</Link>
+              </Button>
+            </div>
+          </section>
+        </div>
+      </>
+    </ContactContext.Provider>
   );
 }

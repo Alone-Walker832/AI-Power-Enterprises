@@ -8,13 +8,9 @@ import {
   CheckCircle2,
   Users,
   Target,
-  Sparkles,
   ShieldCheck,
   Clock,
   MapPin,
-  PhoneCall,
-  MessageCircle,
-  Mail,
   Layers,
   Briefcase,
   Headset,
@@ -30,15 +26,14 @@ import {
   pillars,
   approachSteps,
   valueProps,
-  metrics,
   mission,
   vision,
   offices,
-  partners,
-  whatsappLink,
-  telLink,
 } from "@/data/companyData";
-import { aboutFaqs } from "@/content/about";
+import { FaqSection } from "@/components/marketing/faq-section";
+import { CtaBand } from "@/components/marketing/cta-band";
+import { PartnerLogo } from "@/components/marketing/partner-logo";
+import { getContact, getMetrics, getPartners, type Faq } from "@/lib/public-data";
 
 // ═══════════════════════════════════════════════════════════════════
 // ICON MAP for pillars (from data)
@@ -54,11 +49,14 @@ const PILLAR_ICONS: Record<string, LucideIcon> = {
 // ═══════════════════════════════════════════════════════════════════
 // MAIN PAGE
 // ═══════════════════════════════════════════════════════════════════
-export function AboutView() {
+export async function AboutView({ faqs }: { faqs: Faq[] }) {
+  const contact = await getContact();
+  const partners = await getPartners();
+  const metrics = await getMetrics();
   return (
     <>
       {/* ═══ HERO (compact top) ═══ */}
-      <section className="relative overflow-hidden bg-gradient-to-br from-hero via-hero/95 to-hero/80 py-9 sm:py-12 lg:py-11">
+      <section className="view-hero py-12 sm:py-16 lg:py-20">
         <div className="grid-pattern absolute inset-0 opacity-25" aria-hidden="true" />
         <div
           className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,_var(--primary)_0%,_transparent_70%)] opacity-10"
@@ -379,15 +377,7 @@ export function AboutView() {
                 className="flex flex-col items-center justify-center gap-2 rounded-xl border border-border bg-card p-4 text-center shadow-sm transition-all hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-md"
                 {...reveal({ y: 12, delay: idx * 0.04 })}
               >
-                <Image
-                  src={partner.logo}
-                  alt={`${partner.name} — technology partner`}
-                  className="h-8 w-auto object-contain opacity-80 dark:opacity-90"
-                  loading="lazy"
-                  decoding="async"
-                  width={80}
-                  height={32}
-                />
+                <PartnerLogo partner={partner} />
                 <p className="text-[10px] font-medium text-muted-foreground sm:text-xs">
                   {partner.name}
                 </p>
@@ -429,117 +419,18 @@ export function AboutView() {
         </div>
       </section>
 
-      {/* ═══ FAQ ═══ */}
-      <section className="mx-auto max-w-4xl px-4 py-9 sm:px-6 sm:py-12 lg:px-8 lg:py-16">
-        <div className="mx-auto max-w-2xl text-center">
-          <Badge variant="secondary" className="mb-4">
-            FAQ
-          </Badge>
-          <h2 className="font-display text-2xl font-bold sm:text-3xl lg:text-4xl">
-            Frequently Asked <span className="text-gradient">Questions</span>
-          </h2>
-          <p className="mt-3 text-sm text-muted-foreground sm:text-base">
-            Common questions about who we are, what we do and how we work.
-          </p>
-        </div>
+      <FaqSection
+        items={faqs}
+        intro="Common questions about who we are, what we do and how we work."
+      />
 
-        <div className="mt-8 space-y-3">
-          {aboutFaqs.map((faq, index) => (
-            <details
-              key={faq.question}
-              className="group rounded-xl border border-border bg-card shadow-sm transition-all hover:border-primary/30 hover:shadow-md [&_summary::-webkit-details-marker]:hidden"
-              {...reveal({ y: 10, delay: index * 0.04 })}
-            >
-              <summary className="flex cursor-pointer items-start justify-between gap-3 p-4 sm:p-5">
-                <h3 className="text-left text-sm font-semibold sm:text-base">{faq.question}</h3>
-                <span
-                  className="mt-0.5 inline-flex size-5 shrink-0 items-center justify-center rounded-full border border-border text-muted-foreground transition-transform group-open:rotate-90"
-                  aria-hidden="true"
-                >
-                  <svg
-                    className="size-3"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2.5"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  >
-                    <polyline points="9 18 15 12 9 6" />
-                  </svg>
-                </span>
-              </summary>
-              <div className="border-t border-border/60 px-4 pb-4 pt-3 text-sm text-muted-foreground sm:px-5 sm:pb-5">
-                {faq.answer}
-              </div>
-            </details>
-          ))}
-        </div>
-      </section>
-
-      {/* ═══ FINAL CTA + CONTACT STRIP ═══ */}
-      <section className="mx-auto max-w-7xl px-4 pb-9 sm:px-6 sm:pb-12 lg:px-8 lg:pb-16">
-        <div className="hero-surface relative overflow-hidden rounded-2xl border border-hero-border px-5 py-10 text-center sm:px-10 sm:py-12">
-          <div className="grid-pattern absolute inset-0 opacity-20" aria-hidden="true" />
-          <div className="relative mx-auto max-w-2xl">
-            <Sparkles className="mx-auto size-8 text-hero-accent" aria-hidden="true" />
-            <h2 className="mt-3 font-display text-xl font-bold text-hero-foreground sm:text-2xl lg:text-3xl xl:text-4xl">
-              Ready to Build a Reliable IT Future?
-            </h2>
-            <p className="mt-3 text-sm text-hero-muted sm:text-base">
-              Let&apos;s talk about how we can support your organisation with enterprise-grade IT
-              infrastructure and managed services.
-            </p>
-
-            <div className="mt-6 flex flex-col justify-center gap-3 sm:flex-row">
-              <Button asChild size="lg" className="glow-ring w-full sm:w-auto">
-                <Link href="/contact#request">
-                  Contact Us
-                  <ArrowRight className="ml-2 size-4" aria-hidden="true" />
-                </Link>
-              </Button>
-              <Button
-                asChild
-                variant="outline"
-                size="lg"
-                className="w-full border-hero-border text-hero-foreground hover:bg-hero-foreground/10 sm:w-auto"
-              >
-                <Link href="/services">View Services</Link>
-              </Button>
-            </div>
-
-            {/* Contact strip */}
-            <div className="mt-8 flex flex-wrap items-center justify-center gap-x-5 gap-y-3 text-xs text-hero-muted sm:text-sm">
-              <a
-                href={telLink()}
-                className="inline-flex items-center gap-1.5 transition-colors hover:text-hero-accent"
-                aria-label={`Call ${company.phone}`}
-              >
-                <PhoneCall className="size-3.5" aria-hidden="true" />
-                {company.phone}
-              </a>
-              <a
-                href={whatsappLink}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 transition-colors hover:text-hero-accent"
-                aria-label="Chat on WhatsApp"
-              >
-                <MessageCircle className="size-3.5" aria-hidden="true" />
-                WhatsApp
-              </a>
-              <a
-                href={`mailto:${company.emails.sales}`}
-                className="inline-flex items-center gap-1.5 transition-colors hover:text-hero-accent"
-                aria-label={`Email ${company.emails.sales}`}
-              >
-                <Mail className="size-3.5" aria-hidden="true" />
-                {company.emails.sales}
-              </a>
-            </div>
-          </div>
-        </div>
-      </section>
+      <CtaBand
+        title="Ready to Build a Reliable IT Future?"
+        text="Let's talk about how we can support your organisation with enterprise-grade IT infrastructure and managed services."
+        primary={{ href: "/contact#request", label: "Contact Us" }}
+        secondary={{ href: "/services", label: "View Services" }}
+        contact={contact}
+      />
     </>
   );
 }

@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { JsonLd } from "@/components/shared/json-ld";
-import { getContact } from "@/lib/public-data";
+import { getContact, getFaqs } from "@/lib/public-data";
 import { pageMetadata } from "@/lib/seo";
-import { company, siteConfig, breadcrumbSchema, faqPageSchema } from "@/data/companyData";
+import { siteConfig, breadcrumbSchema, faqPageSchema } from "@/data/companyData";
 import {
   PAGE_PATH,
   PAGE_URL,
@@ -22,11 +22,12 @@ export const metadata: Metadata = pageMetadata({
 });
 
 export default async function Page() {
+  const [contact, faqs] = await Promise.all([getContact(), getFaqs(PAGE_PATH, contactFaqs)]);
   const breadcrumbLd = breadcrumbSchema([
     { name: "Home", url: "/" },
     { name: "Contact", url: PAGE_PATH },
   ]);
-  const faqLd = faqPageSchema(contactFaqs);
+  const faqLd = faqPageSchema(faqs);
   const contactLd = {
     "@context": "https://schema.org",
     "@type": "ContactPage",
@@ -42,14 +43,14 @@ export default async function Page() {
       contactPoint: [
         {
           "@type": "ContactPoint",
-          telephone: company.phone,
+          telephone: contact.phone,
           contactType: "customer service",
           areaServed: "PK",
           availableLanguage: ["en", "ur"],
         },
         {
           "@type": "ContactPoint",
-          telephone: company.whatsapp,
+          telephone: contact.whatsapp,
           contactType: "technical support",
           areaServed: "PK",
           availableLanguage: ["en", "ur"],
@@ -61,7 +62,7 @@ export default async function Page() {
   return (
     <>
       <JsonLd data={[contactLd, breadcrumbLd, faqLd]} />
-      <ContactView contact={await getContact()} />
+      <ContactView contact={contact} faqs={faqs} />
     </>
   );
 }

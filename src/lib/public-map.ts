@@ -200,3 +200,20 @@ export function signInHref(path: string, intent: Intent) {
 
 /** "Book Service": the contact form, with the service already named in the message. */
 export const bookHref = (title: string) => `/contact?service=${encodeURIComponent(title)}#request`;
+
+/**
+ * The website's own texts mention the phone, emails and address. Wherever the owner has saved a
+ * different value in Settings, the text shows that one.
+ */
+export function localise(text: string, contact: ContactValues, builtIn: ContactValues): string {
+  const fields = Object.keys(CONTACT_KEYS) as (keyof ContactValues)[];
+  // Longest first, so a value that contains another is replaced whole.
+  return fields
+    .filter((field) => builtIn[field] !== contact[field])
+    .sort((a, b) => builtIn[b].length - builtIn[a].length)
+    .reduce((result, field) => result.replaceAll(builtIn[field], () => contact[field]), text);
+}
+
+/** A WhatsApp chat with the company, with this message already typed. */
+export const whatsappWith = (contact: Pick<Contact, "whatsappHref">, message: string) =>
+  `${contact.whatsappHref.split("?")[0]}?text=${encodeURIComponent(message)}`;

@@ -24,6 +24,8 @@ import { allServers } from "../src/data/servers/source.ts";
 import {
   bookHref,
   contactFrom,
+  localise,
+  whatsappWith,
   filterProducts,
   maxQuantity,
   parseBody,
@@ -32,7 +34,7 @@ import {
   signInHref,
   stockState,
 } from "../src/lib/public-map.ts";
-import { safeNextPath } from "../src/lib/auth/redirects.ts";
+import { nextFromEmail, safeNextPath } from "../src/lib/auth/redirects.ts";
 
 const form = (values) => {
   const data = new FormData();
@@ -320,4 +322,41 @@ test("the chosen item survives sign-in and cannot send the visitor elsewhere", (
   assert.deepEqual(parseIntent("?intent=cart&qty=99999"), { action: "cart", quantity: 1000 });
   assert.equal(parseIntent("?intent=delete"), null);
   assert.equal(bookHref("Data & Backup"), "/contact?service=Data%20%26%20Backup#request");
+});
+
+test("an emailed link returns only to a page of this site", () => {
+  assert.equal(nextFromEmail("/products/switch?intent=cart"), "/products/switch?intent=cart");
+  assert.equal(
+    nextFromEmail("https://site.test/auth/callback?next=%2Fproducts%2Fa"),
+    "/products/a",
+  );
+  assert.equal(nextFromEmail("https://evil.test/steal"), null);
+  assert.equal(nextFromEmail("https://site.test/auth/callback?next=//evil.test"), null);
+  assert.equal(nextFromEmail("//evil.test"), null);
+  assert.equal(nextFromEmail(""), null);
+  assert.equal(nextFromEmail(undefined), null);
+});
+
+test("built-in texts show the contact details saved in Settings", () => {
+  const builtIn = {
+    phone: "+92 21 111",
+    whatsapp: "+92 300 222",
+    emailInfo: "info@a.test",
+    emailSales: "sales@a.test",
+    address: "Old address",
+    hours: "9-5",
+  };
+  const saved = { ...builtIn, phone: "+92 21 999", address: "New $1 address" };
+  assert.equal(
+    localise("Call +92 21 111 or visit Old address. Call +92 21 111.", saved, builtIn),
+    "Call +92 21 999 or visit New $1 address. Call +92 21 999.",
+  );
+  assert.equal(
+    localise("Nothing changes: info@a.test", saved, builtIn),
+    "Nothing changes: info@a.test",
+  );
+  assert.equal(
+    whatsappWith({ whatsappHref: "https://wa.me/923002222222?text=Hello" }, "A & B"),
+    "https://wa.me/923002222222?text=A%20%26%20B",
+  );
 });

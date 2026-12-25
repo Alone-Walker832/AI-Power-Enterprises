@@ -201,12 +201,21 @@ export function ResetPasswordForm({ needsCode }: { needsCode: boolean }) {
   );
 }
 
-export function ConfirmLinkForm({ type, tokenHash }: { type: string; tokenHash: string }) {
+export function ConfirmLinkForm({
+  type,
+  tokenHash,
+  next,
+}: {
+  type: string;
+  tokenHash: string;
+  next: string;
+}) {
   const [state, action] = useActionState(confirmEmailLink, IDLE);
   return (
     <form action={action} className="space-y-4">
       <input type="hidden" name="type" value={type} />
       <input type="hidden" name="token_hash" value={tokenHash} />
+      <input type="hidden" name="next" value={next} />
       <FormAlert status={state.status} message={state.message} />
       <SubmitButton>Continue</SubmitButton>
     </form>

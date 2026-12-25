@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { requireUser } from "@/lib/auth/session";
 import { getContact } from "@/lib/public-data";
 import { lineItem, LINE_ITEMS } from "@/lib/shop/items";
+import { PriceNotice } from "@/components/marketing/price-notice";
 
 export default async function Page() {
   const { supabase, user } = await requireUser("/dashboard/cart");
@@ -59,6 +60,7 @@ export default async function Page() {
             <p className="mt-1 text-sm text-muted-foreground">
               Send us your list and we will confirm availability and price with you.
             </p>
+            <PriceNotice kind="order" className="mt-4" />
             <Button asChild className="mt-4 h-11 rounded-xl px-5">
               <a href={chat} target="_blank" rel="noopener noreferrer">
                 Send list on WhatsApp

@@ -12,6 +12,7 @@ Audit: [AUDIT_REPORT.md](AUDIT_REPORT.md) · Last updated: 25 December 2026
 | 3 | Authentication and security | Built and pushed on `phase-3-auth`; **not yet tried against the real Supabase project** |
 | 4 | Admin dashboard | **Built on `phase-4-admin`; not yet tried against the real Supabase project** |
 | 5 | Public dynamic pages | **Built on `phase-5-public` (from `phase-4-admin`); not yet tried against the real Supabase project** |
+| 5+ | Premium redesign and Phase 5 follow-up | **Built on `phase-5-premium` (from `phase-5-public`); not yet tried against the real Supabase project** |
 | 6 | Orders and commerce | Not started |
 | 7 | Client dashboard and support | Not started |
 | 8 | SEO, performance, security review, launch | Not started |
@@ -297,6 +298,18 @@ begin; set local role anon; select * from public.profiles; rollback;
 4. Publish one test product with a photo, open it on the website, add it to the cart with a customer account, then archive it and confirm its address gives 404.
 
 **Risks:** published changes appear at once when made in the dashboard, but edits made directly in Supabase take up to five minutes. Product structured data has no price, so Google will not show price rich results.
+
+## Phase 5 follow-up — premium redesign
+
+No migration. Every public and sign-in page now shares one design (surfaces, buttons, FAQ and call-to-action blocks, price notices) in both themes.
+
+**New Settings switches** (Settings → "Page content"; all stay on the built-in content until changed): partners, clients, FAQs and homepage numbers. A list set to the dashboard with nothing published keeps showing the built-in one. Homepage numbers are read from "Page sections" of page `/` with keys `stat-1`, `stat-2` and so on: heading is the number, body is the label.
+
+**Contact details** saved under Settings now reach the header, footer, contact page, service and product pages, server pages, the chat assistant, sign-in pages and structured data.
+
+**Email links:** sign-up remembers the page the visitor was on. To carry it to another device too, the Supabase email template needs `&next={{ .RedirectTo }}` (Phase 8).
+
+**Tested locally:** typecheck, lint, `test:logic`, `db:test`, `test:routes`, `npm audit`, HTTP and browser runs against a stand-in for Supabase, and screenshots at 1366 and 360 px in light and dark. **Not tested:** the real Supabase services, real uploaded photos, Lighthouse.
 
 ## Phase 6 — Orders and commerce
 

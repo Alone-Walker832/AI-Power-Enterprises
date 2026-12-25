@@ -15,7 +15,9 @@ import {
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { chatbotFaqs } from "@/data/companyData";
+import { BUILT_IN_CONTACT } from "@/lib/built-in-contact";
 import { callAction, localAnswer, waAction, type BotAction } from "@/lib/chatbot";
+import { localise, type Contact } from "@/lib/public-map";
 import { cn } from "@/lib/utils";
 import logo from "@/assets/logo.png";
 
@@ -62,7 +64,7 @@ async function askAssistant(question: string, history: Message[]): Promise<strin
   }
 }
 
-export function AIChatbot() {
+export function AIChatbot({ contact }: { contact: Contact }) {
   const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState<Message[]>(initialMessages);
   const [inputValue, setInputValue] = useState("");
@@ -102,11 +104,23 @@ export function AIChatbot() {
   const answer = async (query: string) => {
     const reply = await askAssistant(query, messages);
     const local = localAnswer(query);
+    // The built-in answers and buttons use the phone, email and address saved in Settings.
+    const actions = (list?: BotAction[]) =>
+      list?.map((action) => ({
+        ...action,
+        href:
+          action.icon === "phone"
+            ? contact.telHref
+            : action.icon === "whatsapp"
+              ? contact.whatsappHref
+              : action.href,
+      }));
     const botMsg: Message = {
       id: (Date.now() + 1).toString(),
       role: "bot",
       time: getFormattedTime(),
-      ...(reply ? { text: reply, actions: [callAction, waAction] } : local),
+      text: reply ?? localise(local.text, contact, BUILT_IN_CONTACT),
+      actions: actions(reply ? [callAction, waAction] : local.actions) ?? [],
     };
     setMessages((prev) => [...prev, botMsg]);
     setIsTyping(false);
@@ -131,7 +145,7 @@ export function AIChatbot() {
         <Button
           onClick={() => setOpen(true)}
           aria-label="Open AI Assistant"
-          className="group fixed bottom-[5.75rem] right-6 z-40 flex h-12 min-h-[48px] items-center gap-2.5 rounded-full border border-primary/30 bg-gradient-to-r from-primary to-primary/90 px-4 font-sans text-xs font-bold text-primary-foreground shadow-lg shadow-primary/30 transition-all duration-300 hover:-translate-y-1 hover:scale-105 hover:shadow-xl hover:shadow-primary/40 active:scale-95"
+          className="group fixed bottom-[5.75rem] right-6 z-40 flex h-12 min-h-[48px] w-12 items-center gap-2.5 rounded-full sm:w-auto border border-primary/30 bg-gradient-to-r from-primary to-primary/90 px-0 font-sans sm:px-4 text-xs font-bold text-primary-foreground shadow-lg shadow-primary/30 transition-all duration-300 hover:-translate-y-1 hover:scale-105 hover:shadow-xl hover:shadow-primary/40 active:scale-95"
         >
           <div className="relative flex items-center justify-center">
             <Bot className="size-4.5 transition-transform duration-300 group-hover:rotate-12" />
@@ -140,8 +154,9 @@ export function AIChatbot() {
               <span className="relative inline-flex size-2 rounded-full bg-emerald-400" />
             </span>
           </div>
-          <span className="tracking-wide">Ask AI Assistant</span>
-          <Sparkles className="size-3.5 text-primary-foreground/80 opacity-80 group-hover:animate-spin" />
+          {/* Icon only on phones, where the full label covers the page. */}
+          <span className="hidden tracking-wide sm:inline">Ask AI Assistant</span>
+          <Sparkles className="hidden size-3.5 text-primary-foreground/80 opacity-80 group-hover:animate-spin sm:block" />
         </Button>
       )}
 

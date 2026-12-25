@@ -572,7 +572,7 @@ export const RESOURCES: Record<ResourceKey, Resource> = {
     table: "partners",
     singular: "Partner",
     plural: "Partners",
-    description: "Technology partners. Saved here; the website still shows its built-in list.",
+    description: "Technology partners. Switch them on under Settings, Page content.",
     select: "id, name, focus, badge, sort_order, status, updated_at",
     columns: [
       { key: "name", label: "Name", kind: "title" },
@@ -608,7 +608,8 @@ export const RESOURCES: Record<ResourceKey, Resource> = {
     table: "clients",
     singular: "Client",
     plural: "Clients",
-    description: "Client names you have permission to show.",
+    description:
+      "Client names you have permission to show. Switch them on under Settings, Page content.",
     select: "id, name, category, tag, sort_order, status, updated_at",
     columns: [
       { key: "name", label: "Name", kind: "title" },
@@ -657,7 +658,8 @@ export const RESOURCES: Record<ResourceKey, Resource> = {
     table: "faqs",
     singular: "FAQ",
     plural: "FAQs",
-    description: "Questions and answers for each page.",
+    description:
+      "Questions and answers for each page. Switch them on under Settings, Page content.",
     select: "id, question, page_slug, sort_order, status, updated_at",
     columns: [
       { key: "question", label: "Question", kind: "title" },
@@ -714,7 +716,8 @@ export const RESOURCES: Record<ResourceKey, Resource> = {
     table: "page_sections",
     singular: "Homepage section",
     plural: "Homepage sections",
-    description: "Text blocks for the home page. Saved here; the website does not show them yet.",
+    description:
+      "Homepage numbers: use a key starting with stat-, the number as heading and its label as text.",
     select: "id, key, heading, sort_order, status, updated_at, pages!inner(slug)",
     columns: [
       { key: "key", label: "Key", kind: "title" },

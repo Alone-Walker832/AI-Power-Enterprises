@@ -10,6 +10,7 @@ import {
   managedFaqs,
 } from "@/content/managed-services";
 import { ManagedServicesView } from "@/views/managed-services";
+import { getFaqs } from "@/lib/public-data";
 
 export const metadata: Metadata = pageMetadata({
   path: PAGE_PATH,
@@ -19,7 +20,8 @@ export const metadata: Metadata = pageMetadata({
   imageAlt: "Managed IT Services — AI Power Enterprises",
 });
 
-export default function Page() {
+export default async function Page() {
+  const faqs = await getFaqs(PAGE_PATH, managedFaqs);
   const managedService = services.find((s) => s.slug === "managed-services");
   const serviceLd = managedService ? serviceSchema(managedService) : null;
   const breadcrumbLd = breadcrumbSchema([
@@ -27,12 +29,12 @@ export default function Page() {
     { name: "Services", url: "/services" },
     { name: "Managed Services", url: PAGE_PATH },
   ]);
-  const faqLd = faqPageSchema(managedFaqs);
+  const faqLd = faqPageSchema(faqs);
 
   return (
     <>
       <JsonLd data={[serviceLd, breadcrumbLd, faqLd]} />
-      <ManagedServicesView />
+      <ManagedServicesView faqs={faqs} />
     </>
   );
 }

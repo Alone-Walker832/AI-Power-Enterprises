@@ -6,3 +6,20 @@ export function safeNextPath(value: unknown, fallback = "/dashboard"): string {
   if ([...value].some((char) => char === "\\" || char.charCodeAt(0) < 32)) return fallback;
   return value;
 }
+
+/**
+ * Where an emailed link should end. The email template may pass the address the sign-up asked to
+ * return to ({{ .RedirectTo }}); only a path on this site is ever taken from it.
+ */
+export function nextFromEmail(value: unknown): string | null {
+  if (typeof value !== "string" || !value) return null;
+  let path = value;
+  if (!value.startsWith("/")) {
+    try {
+      path = new URL(value).searchParams.get("next") ?? "";
+    } catch {
+      return null;
+    }
+  }
+  return safeNextPath(path, "") || null;
+}

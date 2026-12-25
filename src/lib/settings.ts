@@ -33,6 +33,16 @@ export const isServerSource = (value: unknown): value is ServerSource =>
 export const SERVICES_SOURCE_KEY = "content.services_source";
 export const HOME_SOURCE_KEY = "content.home_source";
 
+/** Lists that switch to the dashboard one by one. An empty list keeps the built-in one. */
+export const LIST_SOURCES = [
+  { key: "content.partners_source", name: "partners_source", label: "Partners" },
+  { key: "content.clients_source", name: "clients_source", label: "Clients" },
+  { key: "content.faqs_source", name: "faqs_source", label: "FAQs" },
+  { key: "content.stats_source", name: "stats_source", label: "Homepage numbers" },
+] as const;
+
+export type ListSourceKey = (typeof LIST_SOURCES)[number]["key"];
+
 export type ContentSource = "builtin" | "database";
 
 export const isContentSource = (value: unknown): value is ContentSource =>

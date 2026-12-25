@@ -10,6 +10,7 @@ import {
   storageFaqs,
 } from "@/content/storage";
 import { StorageView } from "@/views/storage";
+import { getFaqs } from "@/lib/public-data";
 
 export const metadata: Metadata = pageMetadata({
   path: PAGE_PATH,
@@ -19,7 +20,8 @@ export const metadata: Metadata = pageMetadata({
   imageAlt: "Enterprise Storage & Backup Solutions — AI Power Enterprises",
 });
 
-export default function Page() {
+export default async function Page() {
+  const faqs = await getFaqs(PAGE_PATH, storageFaqs);
   const storageService = services.find((s) => s.slug === "storage");
   const serviceLd = storageService ? serviceSchema(storageService) : null;
   const breadcrumbLd = breadcrumbSchema([
@@ -27,12 +29,12 @@ export default function Page() {
     { name: "Services", url: "/services" },
     { name: "Storage & Backup", url: PAGE_PATH },
   ]);
-  const faqLd = faqPageSchema(storageFaqs);
+  const faqLd = faqPageSchema(faqs);
 
   return (
     <>
       <JsonLd data={[serviceLd, breadcrumbLd, faqLd]} />
-      <StorageView />
+      <StorageView faqs={faqs} />
     </>
   );
 }

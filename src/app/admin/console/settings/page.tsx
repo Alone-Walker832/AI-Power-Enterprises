@@ -15,6 +15,7 @@ import { requireAdmin } from "@/lib/admin/guard";
 import {
   CONTACT_SETTINGS,
   HOME_SOURCE_KEY,
+  LIST_SOURCES,
   SERVER_SOURCE_KEY,
   SERVER_SOURCES,
   SERVICES_SOURCE_KEY,
@@ -116,10 +117,10 @@ export default async function Page() {
         </ActionForm>
       </Panel>
 
-      <Panel title="Home and services pages" action={<Badge tone="good">Takes effect now</Badge>}>
+      <Panel title="Page content" action={<Badge tone="good">Takes effect now</Badge>}>
         <p className="mb-3 text-sm text-muted-foreground">
-          Both keep their built-in content until you switch them. Products and blog posts appear as
-          soon as you publish them.
+          Everything keeps its built-in content until you switch it. An empty list keeps the
+          built-in one. Products and blog posts appear as soon as you publish them.
         </p>
         <ActionForm action={saveContentSources} className="space-y-4">
           <div className="grid gap-4 sm:grid-cols-2">
@@ -151,15 +152,34 @@ export default async function Page() {
               </label>
             ))}
           </div>
+          <div className="grid gap-4 sm:grid-cols-2">
+            {LIST_SOURCES.map((list) => (
+              <label key={list.name} className="block text-sm font-medium">
+                {list.label}
+                <select
+                  key={String(settings.get(list.key))}
+                  name={list.name}
+                  defaultValue={String(settings.get(list.key) ?? "builtin")}
+                  className={inputClass}
+                >
+                  <option value="builtin">Built-in list</option>
+                  <option value="database">Published dashboard records</option>
+                </select>
+              </label>
+            ))}
+          </div>
+          <p className="text-xs text-muted-foreground">
+            Homepage numbers come from Homepage sections whose key starts with “stat-”: the heading
+            is the number and the text is its label.
+          </p>
           <SubmitButton>Save</SubmitButton>
         </ActionForm>
       </Panel>
 
       <Panel title="Contact details">
         <p className="mb-3 text-sm text-muted-foreground">
-          Shown in the header, footer, contact page and home page. The buttons inside the service
-          pages and the chat assistant still use the built-in details. Empty a field to go back to
-          the built-in value.
+          Shown across the whole website: header, footer, every page, the chat assistant and the
+          details search engines read. Empty a field to go back to the built-in value.
         </p>
         <ActionForm action={saveContactSettings} className="space-y-4">
           <div className="grid gap-4 sm:grid-cols-2">

@@ -5,6 +5,7 @@ import { JsonLd } from "@/components/shared/json-ld";
 import { breadcrumbSchema } from "@/data/companyData";
 import { getRelatedServers, getServer, getServers } from "@/lib/catalog";
 import { pageMetadata } from "@/lib/seo";
+import { getContact } from "@/lib/public-data";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -41,7 +42,11 @@ export default async function Page({ params }: Props) {
           ]),
         ]}
       />
-      <ServerDetail server={server} related={await getRelatedServers(server, 6)} />
+      <ServerDetail
+        server={server}
+        related={await getRelatedServers(server, 6)}
+        contact={await getContact()}
+      />
     </>
   );
 }

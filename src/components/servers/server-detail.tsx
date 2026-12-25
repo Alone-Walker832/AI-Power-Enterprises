@@ -22,11 +22,12 @@ import {
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { company, whatsappLink, whatsappLinkWith, telLink } from "@/data/companyData";
+import { whatsappWith, type Contact } from "@/lib/public-map";
 import partnerHp from "@/assets/partners/hp.jpeg";
 import partnerDell from "@/assets/partners/dell.jpeg";
 import { ServerGallery } from "@/components/servers/server-gallery";
 import type { CatalogServer } from "@/lib/catalog";
+import { PriceNotice } from "@/components/marketing/price-notice";
 
 // ═══════════════════════════════════════════════════════════════════
 // SPEC ROW
@@ -93,9 +94,11 @@ function RelatedCard({ server }: { server: CatalogServer }) {
 export function ServerDetail({
   server,
   related,
+  contact,
 }: {
   server: CatalogServer;
   related: CatalogServer[];
+  contact: Contact;
 }) {
   const isHpe = server.brand === "hpe";
   const logo = isHpe ? partnerHp : partnerDell;
@@ -186,7 +189,8 @@ export function ServerDetail({
                   className="w-full border-hero-border text-hero-foreground hover:bg-hero-foreground/10 sm:w-auto"
                 >
                   <a
-                    href={whatsappLinkWith(
+                    href={whatsappWith(
+                      contact,
                       `Hi, I'm interested in the ${server.model}. Please provide pricing and availability in Pakistan.`,
                     )}
                     target="_blank"
@@ -196,6 +200,7 @@ export function ServerDetail({
                   </a>
                 </Button>
               </div>
+              <PriceNotice />
             </div>
 
             {/* Right — photos when available, otherwise the front-panel illustration */}
@@ -408,12 +413,12 @@ export function ServerDetail({
                   </Link>
                 </Button>
                 <Button asChild variant="outline" size="sm" className="w-full">
-                  <a href={telLink()} aria-label={`Call ${company.phone}`}>
-                    {company.phone}
+                  <a href={contact.telHref} aria-label={`Call ${contact.phone}`}>
+                    {contact.phone}
                   </a>
                 </Button>
                 <Button asChild variant="ghost" size="sm" className="w-full text-xs">
-                  <a href={whatsappLink} target="_blank" rel="noopener noreferrer">
+                  <a href={contact.whatsappHref} target="_blank" rel="noopener noreferrer">
                     WhatsApp Enquiry
                   </a>
                 </Button>

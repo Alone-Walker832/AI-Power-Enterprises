@@ -13,9 +13,9 @@ const TYPES = new Set(["signup", "email", "recovery", "invite", "email_change"])
 export default async function Page({
   searchParams,
 }: {
-  searchParams: Promise<{ token_hash?: string; type?: string }>;
+  searchParams: Promise<{ token_hash?: string; type?: string; next?: string }>;
 }) {
-  const { token_hash: tokenHash, type } = await searchParams;
+  const { token_hash: tokenHash, type, next = "" } = await searchParams;
   if (!tokenHash || !type || !TYPES.has(type)) redirect("/login?error=link");
 
   return (
@@ -24,7 +24,7 @@ export default async function Page({
         title={type === "recovery" ? "Reset your password" : "Confirm your email"}
         subtitle="Press continue to finish."
       >
-        <ConfirmLinkForm type={type} tokenHash={tokenHash} />
+        <ConfirmLinkForm type={type} tokenHash={tokenHash} next={next} />
       </AuthCard>
     </AuthShell>
   );

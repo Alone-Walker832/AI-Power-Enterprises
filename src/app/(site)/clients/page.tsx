@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { JsonLd } from "@/components/shared/json-ld";
 import { pageMetadata } from "@/lib/seo";
-import { clients, partners, siteConfig, breadcrumbSchema, faqPageSchema } from "@/data/companyData";
+import { siteConfig, breadcrumbSchema, faqPageSchema } from "@/data/companyData";
+import { getClients, getContact, getFaqs, getPartners } from "@/lib/public-data";
 import {
   PAGE_PATH,
   PAGE_URL,
@@ -20,12 +21,18 @@ export const metadata: Metadata = pageMetadata({
   imageAlt: "Clients & Partners — AI Power Enterprises",
 });
 
-export default function Page() {
+export default async function Page() {
+  const [clients, partners, faqs, contact] = await Promise.all([
+    getClients(),
+    getPartners(),
+    getFaqs(PAGE_PATH, clientsFaqs),
+    getContact(),
+  ]);
   const breadcrumbLd = breadcrumbSchema([
     { name: "Home", url: "/" },
     { name: "Clients", url: PAGE_PATH },
   ]);
-  const faqLd = faqPageSchema(clientsFaqs);
+  const faqLd = faqPageSchema(faqs);
   const collectionLd = {
     "@context": "https://schema.org",
     "@type": "CollectionPage",
@@ -62,7 +69,7 @@ export default function Page() {
   return (
     <>
       <JsonLd data={[collectionLd, breadcrumbLd, faqLd]} />
-      <ClientsView />
+      <ClientsView contact={contact} faqs={faqs} partners={partners} clients={clients} />
     </>
   );
 }
