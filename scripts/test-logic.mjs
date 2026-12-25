@@ -19,7 +19,8 @@ import {
   slugify,
   whatsappNumber,
 } from "../src/lib/admin/text.ts";
-import { catalogGroup, fromRow, mergeCatalog } from "../src/lib/catalog-map.ts";
+import { catalogGroup, fromBuiltIn, fromRow, mergeCatalog, toRow } from "../src/lib/catalog-map.ts";
+import { allServers } from "../src/data/servers/source.ts";
 
 const form = (values) => {
   const data = new FormData();
@@ -206,4 +207,14 @@ test("merged mode replaces by address and appends the rest", () => {
     merged.map((server) => `${server.slug}:${server.model ?? ""}`),
     ["a:stored a", "b:built-in b", "c:"],
   );
+});
+
+test("importing a built-in server and reading it back changes nothing the page shows", () => {
+  for (const [index, source] of allServers.entries()) {
+    const server = fromBuiltIn(source);
+    const row = toRow(server, index);
+    assert.equal(row.status, "published");
+    assert.ok(!("stock" in row) && !("server_images" in row));
+    assert.deepEqual(fromRow({ ...row, stock: null }, String), server);
+  }
 });

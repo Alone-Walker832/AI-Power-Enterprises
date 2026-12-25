@@ -107,7 +107,8 @@ export default async function Page({
           className="font-semibold text-primary underline"
         >
           Change in Settings
-        </Link>
+        </Link>{" "}
+        (the built-in models can be imported there too).
       </p>
     );
   }

@@ -161,6 +161,39 @@ export function fromRow(row: ServerRow, imageUrl: (path: string) => string): Cat
 }
 
 /**
+ * A built-in model as a new row of public.servers. No images: the built-in models have none, and
+ * photos are added from the dashboard.
+ */
+export function toRow(server: CatalogServer, sortOrder: number) {
+  return {
+    slug: server.slug,
+    brand: server.brand,
+    model: server.model,
+    short_model: server.shortModel,
+    generation: server.generation,
+    generation_year: server.generationYear,
+    form_factor: server.formFactor,
+    category: server.category,
+    tagline: server.tagline,
+    description: server.description,
+    cpu: server.cpu,
+    sockets: server.sockets,
+    ram: server.ram,
+    dimm_slots: server.dimmSlots,
+    storage: server.storage,
+    raid: server.raid,
+    idrac: server.idrac,
+    condition: server.condition,
+    specs: server.specs,
+    highlights: server.highlights,
+    use_cases: server.useCases,
+    featured: server.featured,
+    status: "published" as const,
+    sort_order: sortOrder,
+  };
+}
+
+/**
  * The built-in models, each replaced by the database entry with the same address, followed by the
  * entries that are only in the database.
  */

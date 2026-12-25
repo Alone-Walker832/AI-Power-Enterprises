@@ -4,7 +4,11 @@ import { RecoveryCodesPanel } from "@/components/admin/admin-forms";
 import { inputClass } from "@/components/admin/input-class";
 import { Badge, PageHeader, Panel } from "@/components/admin/ui";
 import { allServers } from "@/data/servers/source";
-import { saveCatalogSource, saveContactSettings } from "@/lib/admin/actions/settings";
+import {
+  importBuiltInServers,
+  saveCatalogSource,
+  saveContactSettings,
+} from "@/lib/admin/actions/settings";
 import { unwrap } from "@/lib/admin/errors";
 import { requireAdmin } from "@/lib/admin/guard";
 import { CONTACT_SETTINGS, SERVER_SOURCE_KEY, SERVER_SOURCES } from "@/lib/settings";
@@ -34,6 +38,18 @@ export default async function Page() {
     unwrap(await supabase.from("servers").select("slug").eq("status", "published").limit(1000)) ??
     []
   ).map((row) => row.slug as string);
+  // Every status counts: a draft or archived copy is still "already there" and is left alone.
+  const existing =
+    unwrap(
+      await supabase
+        .from("servers")
+        .select("slug")
+        .in(
+          "slug",
+          allServers.map((server) => server.id),
+        ),
+    )?.length ?? 0;
+  const toImport = allServers.length - existing;
   const source = String(settings.get(SERVER_SOURCE_KEY) ?? "builtin");
   const live = new Set(published);
   const missing = allServers.filter((server) => !live.has(server.id)).length;
@@ -76,6 +92,20 @@ export default async function Page() {
             ))}
           </fieldset>
           <SubmitButton>Save</SubmitButton>
+        </ActionForm>
+      </Panel>
+
+      <Panel title="Import the built-in servers">
+        <p className="mb-3 text-sm text-muted-foreground">
+          <strong className="text-foreground">{toImport} missing</strong>,{" "}
+          <strong className="text-foreground">{existing} already in the dashboard</strong>. Import
+          adds only the missing models, as published. It never changes a server you have edited and
+          adds no photos.
+        </p>
+        <ActionForm action={importBuiltInServers}>
+          <SubmitButton disabled={toImport === 0}>
+            {toImport === 0 ? "Nothing to import" : `Import ${toImport} missing servers`}
+          </SubmitButton>
         </ActionForm>
       </Panel>
 

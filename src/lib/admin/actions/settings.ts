@@ -4,7 +4,9 @@ import { adminAction } from "../guard";
 import { unwrap } from "../errors";
 import { done, failed, type ActionResult } from "../result";
 import { refreshCatalog } from "../revalidate";
+import { allServers } from "@/data/servers/source";
 import { formText } from "@/lib/auth/schemas";
+import { fromBuiltIn, toRow } from "@/lib/catalog-map";
 import { CONTACT_SETTINGS, isServerSource, SERVER_SOURCE_KEY } from "@/lib/settings";
 
 export async function saveCatalogSource(_: ActionResult, data: FormData): Promise<ActionResult> {
@@ -33,6 +35,30 @@ export async function saveCatalogSource(_: ActionResult, data: FormData): Promis
     }
     refreshCatalog();
     return done("Saved. The server pages update within a few seconds.");
+  });
+}
+
+/**
+ * Copies the built-in server models into the dashboard. Only missing addresses are added: a
+ * server that already exists, edited or not, is never touched, so pressing it again is harmless.
+ * The database logs every row it adds in the admin activity log.
+ */
+export async function importBuiltInServers(): Promise<ActionResult> {
+  return adminAction(async ({ supabase }) => {
+    const rows = allServers.map((server, index) => toRow(fromBuiltIn(server), index));
+    const added = unwrap(
+      await supabase
+        .from("servers")
+        .upsert(rows, { onConflict: "slug", ignoreDuplicates: true })
+        .select("id"),
+    );
+    const count = added?.length ?? 0;
+    refreshCatalog();
+    return done(
+      count
+        ? `Imported ${count} ${count === 1 ? "server" : "servers"}. Existing entries were not changed.`
+        : "Every built-in server is already in the dashboard. Nothing was changed.",
+    );
   });
 }
 

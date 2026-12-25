@@ -74,10 +74,10 @@ export function ActionForm({
   );
 }
 
-export function SubmitButton({ children, ...props }: ComponentProps<typeof Button>) {
+export function SubmitButton({ children, disabled, ...props }: ComponentProps<typeof Button>) {
   const { pending } = useFormResult();
   return (
-    <Button type="submit" className="h-10 rounded-xl" disabled={pending} {...props}>
+    <Button type="submit" className="h-10 rounded-xl" {...props} disabled={pending || disabled}>
       {pending && <LoaderCircle className="animate-spin" aria-hidden="true" />}
       {children}
     </Button>

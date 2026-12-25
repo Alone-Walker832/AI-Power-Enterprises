@@ -13,6 +13,8 @@ import { PGlite } from "@electric-sql/pglite";
 import { pg_trgm } from "@electric-sql/pglite/contrib/pg_trgm";
 import { pgcrypto } from "@electric-sql/pglite/contrib/pgcrypto";
 import { NEXT_ORDER_STATUSES, ORDER_STATUSES } from "../src/lib/admin/order-status.ts";
+import { allServers } from "../src/data/servers/source.ts";
+import { fromBuiltIn, toRow } from "../src/lib/catalog-map.ts";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const master = fs.readFileSync(path.join(ROOT, "supabase", "master.sql"), "utf8");
@@ -91,8 +93,8 @@ const count = async (actor, table, where = "true") => {
   const result = await run(actor, `select count(*)::int as n from public.${table} where ${where}`);
   return result.error ? "denied" : result.rows[0].n;
 };
-const refused = async (name, actor, sql) => {
-  const result = await run(actor, sql);
+const refused = async (name, actor, sql, params) => {
+  const result = await run(actor, sql, params);
   const nothing = result.count === 0 && result.rows.length === 0;
   check(name, Boolean(result.error) || nothing, "statement was accepted");
 };
@@ -931,6 +933,43 @@ await allowed(
 check("unblocked, they read their orders again", (await count(alice, "orders")) === 1);
 await db.exec(master);
 check("master.sql runs a third time with dashboard data present", true);
+
+// ── Importing the built-in servers ───────────────────────────────────
+{
+  const rows = allServers.map((server, index) => toRow(fromBuiltIn(server), index));
+  const columns = Object.keys(rows[0]);
+  const insert = `insert into public.servers (${columns.join(",")})
+    select ${columns.join(",")} from jsonb_populate_recordset(null::public.servers, $1::jsonb)
+    on conflict (slug) do nothing returning id`;
+  // One model exists already, edited by the admin.
+  await run(
+    admin,
+    `insert into public.servers (slug, brand, model, status)
+    values ('${rows[0].slug}', '${rows[0].brand}', 'Edited by hand', 'draft')`,
+  );
+  const first = await run(admin, insert, [JSON.stringify(rows)]);
+  check(
+    "every missing built-in server is accepted by the database",
+    first.rows?.length === rows.length - 1,
+    first.error ?? String(first.rows?.length),
+  );
+  const again = await run(admin, insert, [JSON.stringify(rows)]);
+  check("importing again adds nothing", again.rows?.length === 0, again.error);
+  const kept = await run(
+    admin,
+    `select model, status from public.servers where slug = '${rows[0].slug}'`,
+  );
+  check(
+    "an edited server is not overwritten",
+    kept.rows?.[0]?.model === "Edited by hand" && kept.rows[0].status === "draft",
+  );
+  const logged = await run(
+    admin,
+    "select count(*)::int as n from public.admin_activity_log where entity = 'servers' and action = 'insert'",
+  );
+  check("the import is in the activity log", logged.rows?.[0]?.n >= rows.length, logged.error);
+  await refused("a customer cannot import servers", as("bob"), insert, [JSON.stringify(rows)]);
+}
 
 console.log(`${passed} checks passed, ${failures.length} failed`);
 if (failures.length) {
