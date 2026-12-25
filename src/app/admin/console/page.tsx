@@ -23,6 +23,7 @@ import { Button } from "@/components/ui/button";
 import { unwrap } from "@/lib/admin/errors";
 import { formatAmount, formatDateTime } from "@/lib/admin/format";
 import { requireAdmin } from "@/lib/admin/guard";
+import { markUpdatesRead } from "@/lib/admin/actions/operations";
 
 interface Stats {
   orders_total: number;
@@ -67,8 +68,8 @@ function Stat({
 }
 
 export default async function Page() {
-  const { home, supabase } = await requireAdmin();
-  const [stats, orders, enquiries] = await Promise.all([
+  const { home, supabase, user } = await requireAdmin();
+  const [stats, orders, enquiries, updates] = await Promise.all([
     supabase.rpc("admin_dashboard_stats"),
     supabase
       .from("orders")
@@ -80,7 +81,16 @@ export default async function Page() {
       .select("id, name, company, status, created_at")
       .order("created_at", { ascending: false })
       .limit(10),
+    // An administrator may read every notice; only their own belong here.
+    supabase
+      .from("notifications")
+      .select("id, title, body, order_id, created_at")
+      .eq("user_id", user.id)
+      .is("read_at", null)
+      .order("created_at", { ascending: false })
+      .limit(10),
   ]);
+  const unread = unwrap(updates) ?? [];
   const s = unwrap(stats) as Stats;
   const recentOrders = unwrap(orders) ?? [];
   const recentEnquiries = unwrap(enquiries) ?? [];
@@ -102,7 +112,7 @@ export default async function Page() {
           icon={Banknote}
           label="Agreed amounts"
           value={formatAmount(s.agreed_total)}
-          note={`${s.agreed_orders} orders with an amount, cancelled excluded`}
+          note={`${s.agreed_orders} ${s.agreed_orders === 1 ? "order" : "orders"} with an amount, cancelled excluded`}
         />
         <Stat
           href={`${home}/inventory`}
@@ -133,6 +143,35 @@ export default async function Page() {
           note="Open or in progress"
         />
       </div>
+
+      {unread.length > 0 && (
+        <Panel title="New notifications">
+          <ul className="space-y-2 text-sm">
+            {unread.map((notice) => (
+              <li key={notice.id} className="flex flex-wrap items-center justify-between gap-2">
+                <span>
+                  {notice.order_id ? (
+                    <RowLink href={`${home}/orders/${notice.order_id}`}>{notice.title}</RowLink>
+                  ) : (
+                    <strong>{notice.title}</strong>
+                  )}
+                  {notice.body && (
+                    <span className="block text-muted-foreground">{notice.body}</span>
+                  )}
+                </span>
+                <span className="text-xs text-muted-foreground">
+                  {formatDateTime(notice.created_at)}
+                </span>
+              </li>
+            ))}
+          </ul>
+          <form action={markUpdatesRead} className="mt-3">
+            <Button type="submit" variant="outline" className="rounded-xl">
+              Mark all as read
+            </Button>
+          </form>
+        </Panel>
+      )}
 
       <Panel title="Quick links">
         <div className="flex flex-wrap gap-2">

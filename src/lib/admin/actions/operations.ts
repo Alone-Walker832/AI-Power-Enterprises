@@ -1,6 +1,7 @@
 "use server";
 
 /** Orders, tickets, customers, stock and enquiries. */
+import { revalidatePath } from "next/cache";
 import { adminAction } from "../guard";
 import { dbMessage, unwrap } from "../errors";
 import { done, failed, type ActionResult } from "../result";
@@ -108,6 +109,21 @@ export async function addOrderNote(
     if (!body || body.length > 4000) return failed("Write a note of up to 4000 characters.");
     unwrap(await supabase.from("order_internal_notes").insert({ order_id: orderId, body }));
     return done("Internal note added.");
+  });
+}
+
+/** Marks the signed-in administrator's own notices as read. */
+export async function markUpdatesRead(): Promise<void> {
+  await adminAction(async ({ supabase, user }) => {
+    unwrap(
+      await supabase
+        .from("notifications")
+        .update({ read_at: new Date().toISOString() })
+        .eq("user_id", user.id)
+        .is("read_at", null),
+    );
+    revalidatePath("/admin", "layout");
+    return done("Marked as read.");
   });
 }
 

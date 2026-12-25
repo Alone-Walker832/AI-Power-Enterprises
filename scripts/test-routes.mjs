@@ -103,6 +103,7 @@ await withSite(SECRET, async (get) => {
     "sections",
     "settings",
     "licenses/new",
+    "coupons",
     "servers/new",
     "orders/00000000-0000-0000-0000-000000000000",
   ];
@@ -132,6 +133,23 @@ await withSite(SECRET, async (get) => {
       (dashboard.headers.get("location") ?? "").endsWith("/login?next=%2Fdashboard%2Fprofile"),
     `status ${dashboard.status} ${dashboard.headers.get("location")}`,
   );
+
+  // Orders, slips and their PDF files are only for the customer who is signed in.
+  for (const route of [
+    "/dashboard/checkout",
+    "/dashboard/orders/AIPE-2601-00001",
+    "/dashboard/orders/AIPE-2601-00001/pdf",
+    "/dashboard/quotation/pdf",
+  ]) {
+    const page = await get(route);
+    check(
+      `${route} needs sign-in`,
+      page.status === 307 && (page.headers.get("location") ?? "").includes("/login?next="),
+      `status ${page.status} ${page.headers.get("location")}`,
+    );
+  }
+  const sitemap = await get("/sitemap.xml");
+  check("the sitemap lists no account or order page", !sitemap.body.includes("/dashboard"));
 
   const callback = await get("/auth/callback?next=https://example.com");
   check(

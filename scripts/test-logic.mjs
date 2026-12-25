@@ -360,3 +360,69 @@ test("built-in texts show the contact details saved in Settings", () => {
     "https://wa.me/923002222222?text=A%20%26%20B",
   );
 });
+
+test("an order step says what is still missing", async () => {
+  const { blockedReason } = await import("../src/lib/admin/order-status.ts");
+  const order = {
+    status: "approved",
+    agreedAmount: null,
+    paymentMethod: "bank_transfer",
+    paymentVerified: false,
+  };
+  assert.match(blockedReason(order, "payment_pending"), /agreed amount/);
+  assert.equal(blockedReason(order, "cancelled"), null);
+  const priced = { ...order, agreedAmount: 100 };
+  assert.match(blockedReason(priced, "processing"), /Cash on Delivery/);
+  assert.equal(blockedReason({ ...priced, paymentMethod: "cash_on_delivery" }, "processing"), null);
+  assert.match(blockedReason({ ...priced, status: "payment_pending" }, "paid"), /verified/);
+});
+
+test("no amount is shown until one is recorded, and refusals are explained", async () => {
+  const { amountText, placeOrderError, ORDER_NUMBER } = await import("../src/lib/orders/shared.ts");
+  assert.equal(amountText(null), "Price to be discussed");
+  assert.match(amountText("2500.5"), /^PKR 2,500\.5$/);
+  assert.match(placeOrderError("not_enough_stock: Switch 24"), /Switch 24/);
+  assert.match(placeOrderError("duplicate key value violates something"), /Nothing was saved/);
+  assert.ok(ORDER_NUMBER.test("AIPE-2612-00001"));
+  assert.ok(!ORDER_NUMBER.test("../AIPE-2612-00001"));
+});
+
+test("the checkout form takes contact details and a payment method only", async () => {
+  const { checkoutSchema, CHECKOUT_FIELDS } = await import("../src/lib/orders/schema.ts");
+  assert.ok(!CHECKOUT_FIELDS.some((name) => /amount|status|number|coupon|currency/.test(name)));
+  const good = {
+    name: "Test Buyer",
+    email: "Buyer@Example.com",
+    phone: "0300 1234567",
+    company: "",
+    address: "House 1, Street 2",
+    city: "Karachi",
+    note: "",
+    payment_method: "easypaisa",
+  };
+  const parsed = checkoutSchema.parse({ ...good, agreed_amount: 1, status: "paid" });
+  assert.equal(parsed.email, "buyer@example.com");
+  assert.ok(!("agreed_amount" in parsed) && !("status" in parsed));
+  assert.ok(!checkoutSchema.safeParse({ ...good, payment_method: "card" }).success);
+  assert.ok(!checkoutSchema.safeParse({ ...good, address: "x" }).success);
+});
+
+test("a PDF is offered only for text its fonts can write", async () => {
+  const { fitsPdfFont } = await import("../src/lib/orders/shared.ts");
+  assert.ok(fitsPdfFont(["Dell PowerEdge R740 — 2U", "24\u2011port switch\nsecond line", null]));
+  assert.ok(!fitsPdfFont(["محمد علی"]));
+});
+
+test("a coupon value and code are read correctly", async () => {
+  const { parseFields } = await import("../src/lib/admin/fields.ts");
+  const data = new FormData();
+  data.set("code", "welcome10");
+  data.set("discount_value", "10.5");
+  const fields = [
+    { name: "code", label: "Code", kind: "text", upper: true },
+    { name: "discount_value", label: "Value", kind: "decimal" },
+  ];
+  assert.deepEqual(parseFields(fields, data).values, { code: "WELCOME10", discount_value: 10.5 });
+  data.set("discount_value", "-3");
+  assert.ok(parseFields(fields, data).errors.discount_value);
+});

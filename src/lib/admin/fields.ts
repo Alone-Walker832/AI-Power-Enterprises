@@ -14,6 +14,7 @@ export type FieldKind =
   | "textarea"
   | "slug"
   | "integer"
+  | "decimal"
   | "checkbox"
   | "select"
   | "lines"
@@ -50,6 +51,8 @@ export interface FieldDef {
   /** What an empty field is stored as. Null unless the column forbids it. */
   blank?: null | "" | 0;
   slugFrom?: string;
+  /** Stored in capitals, for codes. */
+  upper?: boolean;
   /** Value in a new record. */
   initial?: string | boolean;
 }
@@ -157,6 +160,14 @@ export function parseFields(fields: readonly FieldDef[], data: FormData): Parsed
         } else values[name] = number;
         break;
       }
+      case "decimal": {
+        const number = Number(raw);
+        const max = field.maxValue ?? 1_000_000_000;
+        if (!/^\d+(\.\d{1,2})?$/.test(raw) || number <= 0 || number > max) {
+          fail("Enter a number above zero, for example 10 or 2500.50.");
+        } else values[name] = number;
+        break;
+      }
       case "select": {
         const known = field.options ? field.options.some((o) => o.value === raw) : isUuid(raw);
         if (!known) fail(`Choose ${field.label.toLowerCase()} from the list.`);
@@ -206,7 +217,7 @@ export function parseFields(fields: readonly FieldDef[], data: FormData): Parsed
         const max = field.max ?? DEFAULT_MAX;
         if (raw.length > max) fail(`Use at most ${max} characters.`);
         else if (field.min && raw.length < field.min) fail(`Use at least ${field.min} characters.`);
-        else values[name] = raw;
+        else values[name] = field.upper ? raw.toUpperCase() : raw;
       }
     }
   }

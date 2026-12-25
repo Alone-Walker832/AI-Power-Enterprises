@@ -12,7 +12,11 @@ import { fileURLToPath } from "node:url";
 import { PGlite } from "@electric-sql/pglite";
 import { pg_trgm } from "@electric-sql/pglite/contrib/pg_trgm";
 import { pgcrypto } from "@electric-sql/pglite/contrib/pgcrypto";
-import { NEXT_ORDER_STATUSES, ORDER_STATUSES } from "../src/lib/admin/order-status.ts";
+import {
+  blockedReason,
+  NEXT_ORDER_STATUSES,
+  ORDER_STATUSES,
+} from "../src/lib/admin/order-status.ts";
 import { allServers } from "../src/data/servers/source.ts";
 import { fromBuiltIn, toRow } from "../src/lib/catalog-map.ts";
 
@@ -229,38 +233,40 @@ await refused(
   `update public.user_roles set role = 'admin' where user_id = '${USERS.alice}'`,
 );
 
+const serverId = (await sql("select id from public.servers where slug = 'test-visible'"))[0].id;
+const placeOrder = (method = "bank_transfer") =>
+  `select public.place_order('Alice', 'Alice@Example.com', '03001234567', '', 'Street 1, Block 2', 'Karachi', '', '${method}') as number`;
+await allowed("customer starts a cart", alice, "insert into public.carts default values");
 await allowed(
-  "customer places an order",
+  "customer adds a server to it",
   alice,
-  `insert into public.orders
-  (contact_name, contact_email, contact_phone, status, agreed_amount, order_number)
-  values ('Alice', 'alice@example.com', '03001234567', 'paid', 1, 'FAKE-1')`,
+  `insert into public.cart_items (cart_id, server_id) select id, '${serverId}' from public.carts`,
 );
+await allowed("customer places an order", alice, placeOrder());
 const order = (await sql("select * from public.orders"))[0];
 check(
   "new order starts pending, unpriced, with a real number",
   order.status === "pending_approval" &&
     order.agreed_amount === null &&
-    order.order_number.startsWith("AIPE-"),
+    order.order_number.startsWith("AIPE-") &&
+    order.contact_email === "alice@example.com",
   JSON.stringify([order.status, order.agreed_amount, order.order_number]),
-);
-await refused(
-  "customer cannot order in another name",
-  alice,
-  `insert into public.orders
-  (user_id, contact_name, contact_email, contact_phone)
-  values ('${USERS.bob}', 'Bob', 'bob@example.com', '03001234567')`,
-);
-const serverId = (await sql("select id from public.servers where slug = 'test-visible'"))[0].id;
-await allowed(
-  "customer adds a catalog item",
-  alice,
-  `insert into public.order_items
-  (order_id, item_type, server_id, name) values ('${order.id}', 'server', '${serverId}', 'Free stuff')`,
 );
 check(
   "item name comes from the catalog",
   (await sql("select name from public.order_items"))[0]?.name === "Test Server R1",
+);
+await refused(
+  "customer cannot insert an order directly",
+  alice,
+  `insert into public.orders (contact_name, contact_email, contact_phone, status, agreed_amount, order_number)
+  values ('Alice', 'alice@example.com', '03001234567', 'paid', 1, 'FAKE-1')`,
+);
+await refused(
+  "customer cannot add an item to an order",
+  alice,
+  `insert into public.order_items (order_id, item_type, server_id, name)
+  values ('${order.id}', 'server', '${serverId}', 'Free stuff')`,
 );
 await refused(
   "customer cannot set the amount",
@@ -387,6 +393,19 @@ for (const status of [
   "processing",
   "completed",
 ]) {
+  if (status === "paid") {
+    await refused(
+      "paid needs a verified payment first",
+      admin,
+      "update public.orders set status = 'paid'",
+    );
+    await allowed(
+      "admin records a verified payment",
+      admin,
+      `insert into public.order_payment_records (order_id, method, reference, verified)
+      values ('${order.id}', 'bank_transfer', 'T-1', true)`,
+    );
+  }
   await allowed(`order moves to ${status}`, admin, `update public.orders set status = '${status}'`);
 }
 check("status history is complete", (await count(alice, "order_status_history")) === 7);
@@ -582,8 +601,11 @@ for (const from of ORDER_STATUSES) {
     let accepted = true;
     try {
       const { id } = await one(`insert into public.orders
-        (user_id, status, contact_name, contact_email, contact_phone)
-        values ('${USERS.bob}', '${from}', 'Bob', 'bob@example.com', '03001234567') returning id`);
+        (user_id, status, contact_name, contact_email, contact_phone, agreed_amount, payment_method)
+        values ('${USERS.bob}', '${from}', 'Bob', 'bob@example.com', '03001234567', 1, 'cash_on_delivery')
+        returning id`);
+      await db.query(`insert into public.order_payment_records (order_id, method, reference, verified)
+        values ('${id}', 'cash_on_delivery', 'R-1', true)`);
       await db.query(`update public.orders set status = '${to}' where id = '${id}'`);
     } catch {
       accepted = false;
@@ -668,7 +690,13 @@ for (const table of Object.keys(adminWrites)) {
     ["customer", as("carol")],
     ["admin without 2FA", half],
   ]) {
-    await refused(`${who} cannot update ${table}`, actor, `update public.${table} set ${touch}`);
+    // Anyone may mark their own notification read, so only other people's are tried.
+    const others = table === "notifications" ? ` where user_id <> '${USERS.admin}'` : "";
+    await refused(
+      `${who} cannot update ${table}`,
+      actor,
+      `update public.${table} set ${touch}${others}`,
+    );
     await refused(`${who} cannot delete from ${table}`, actor, `delete from public.${table}`);
   }
 }
@@ -850,7 +878,8 @@ await refused(
 );
 
 // ── blocked customer ─────────────────────────────────────────────────
-await db.exec(`insert into public.carts (user_id) values ('${USERS.alice}');
+// Alice already has a cart from the order she placed above.
+await db.exec(`insert into public.carts (user_id) values ('${USERS.alice}') on conflict do nothing;
   insert into public.licenses (user_id, product_name) values ('${USERS.alice}', 'Fixture')`);
 const owned = [
   "profiles",
@@ -903,7 +932,7 @@ for (const [name, statement] of Object.entries({
   "update their profile": "update public.profiles set full_name = 'x'",
   "unblock themselves": "update public.profiles set blocked = false",
   "add an address": `insert into public.addresses (full_name, phone, line1, city) values ('A B', '03001234567', 'Street', 'Karachi')`,
-  "place an order": `insert into public.orders (contact_name, contact_email, contact_phone) values ('Alice', 'a@example.com', '03001234567')`,
+  "place an order": placeOrder(),
   "open a ticket": `insert into public.support_tickets (subject, description) values ('Again', 'Something is broken again.')`,
   "add to cart": `insert into public.cart_items (cart_id, server_id) select id, '${serverId}' from public.carts`,
   "save a wishlist item": `insert into public.wishlist_items (server_id) values ('${serverId}')`,
@@ -1062,6 +1091,294 @@ check("master.sql runs a third time with dashboard data present", true);
   check(
     "another customer does not see it",
     (await count(as("alice"), "cart_items", "quantity = 2 and product_id is not null")) === 0,
+  );
+}
+
+// ═════════════════════════════════════════════════════════════════════
+// 0013: orders, stock, payment rules and notifications
+// ═════════════════════════════════════════════════════════════════════
+{
+  const buyer = as("carol");
+  await db.query(`insert into public.products (slug, name, stock, status)
+    values ('p6-switch', 'Phase Six Switch', 3, 'published'), ('p6-draft', 'Not on sale', 5, 'draft')`);
+  const item = await scalar("select id from public.products where slug = 'p6-switch'");
+  const hidden = await scalar("select id from public.products where slug = 'p6-draft'");
+  const place = (method = "bank_transfer", address = "House 5, Street 9") =>
+    `select public.place_order('Carol', 'carol@example.com', '03001234567', 'Carol Co', '${address}', 'Lahore', 'note', '${method}') as number`;
+  const stock = () => scalar(`select stock from public.products where id = '${item}'`);
+  const ordersOfCarol = () =>
+    scalar(`select count(*)::int from public.orders where user_id = '${USERS.carol}'`);
+  const newest = () =>
+    one(`select * from public.orders where user_id = '${USERS.carol}'
+      order by order_number desc limit 1`);
+  const fill = async (quantity, productId = item) => {
+    await run(buyer, "delete from public.cart_items");
+    await allowed(
+      "item goes into the cart",
+      buyer,
+      `insert into public.cart_items (cart_id, product_id, quantity)
+       select id, '${productId}', ${quantity} from public.carts`,
+    );
+  };
+  const fails = async (name, actor, statement, pattern) => {
+    const result = await run(actor, statement);
+    check(name, pattern.test(result.error ?? ""), result.error ?? "accepted");
+  };
+  const move = (id, status) => `update public.orders set status = '${status}' where id = '${id}'`;
+
+  await fails("visitor cannot place an order", visitor, place(), /permission denied/);
+  await allowed("new buyer gets a cart", buyer, "insert into public.carts default values");
+  await fails("an empty cart places nothing", buyer, place(), /cart_empty/);
+  await fill(5);
+  await fails(
+    "more than the stock is refused",
+    buyer,
+    place(),
+    /not_enough_stock: Phase Six Switch/,
+  );
+  check(
+    "a refused order leaves nothing behind",
+    (await ordersOfCarol()) === 0 && (await count(buyer, "cart_items")) === 1,
+  );
+  await fill(1, hidden);
+  await fails("an unpublished item is refused", buyer, place(), /item_unavailable/);
+  await fill(2);
+  await fails("a missing address is refused", buyer, place("jazzcash", "x"), /details_missing/);
+  await allowed("the order is placed", buyer, place());
+  const first = await newest();
+  check(
+    "it is complete: pending, unpriced, one item, one history row, empty cart, stock untouched",
+    first.status === "pending_approval" &&
+      first.agreed_amount === null &&
+      first.shipping_address.city === "Lahore" &&
+      (await count(buyer, "order_items", `order_id = '${first.id}' and quantity = 2`)) === 1 &&
+      (await count(buyer, "order_status_history", `order_id = '${first.id}'`)) === 1 &&
+      (await count(buyer, "cart_items")) === 0 &&
+      (await stock()) === 3,
+  );
+  await fails("a second press places nothing", buyer, place(), /cart_empty/);
+  check(
+    "the team and the buyer are told",
+    (await count(admin, "notifications", `order_id = '${first.id}' and type = 'order.new'`)) ===
+      1 && (await count(buyer, "notifications", `order_id = '${first.id}'`)) === 1,
+  );
+  check(
+    "the team notice carries no customer details",
+    (await count(admin, "notifications", `order_id = '${first.id}' and body ilike '%carol%'`)) ===
+      0,
+  );
+  check(
+    "another customer sees nothing of it",
+    (await count(bob, "orders", `id = '${first.id}'`)) === 0,
+  );
+  check(
+    "another customer gets no notification",
+    (await count(bob, "notifications", `order_id = '${first.id}'`)) === 0,
+  );
+  await refused(
+    "a duplicate order number is impossible",
+    admin,
+    `insert into public.orders (order_number, contact_name, contact_email, contact_phone)
+     values ('${first.order_number}', 'Dup', 'd@example.com', '03001234567')`,
+  );
+
+  // Approval takes the stock, once.
+  await refused("admin without 2FA cannot approve", half, move(first.id, "approved"));
+  await refused("the buyer cannot approve", buyer, move(first.id, "approved"));
+  await allowed("admin approves", admin, move(first.id, "approved"));
+  check("stock leaves on approval", (await stock()) === 1);
+  check(
+    "the ledger names the order",
+    (await count(
+      admin,
+      "stock_movements",
+      `order_id = '${first.id}' and reason = 'sale' and delta = -2`,
+    )) === 1,
+  );
+  await refused("approval cannot be repeated", admin, move(first.id, "contacted"));
+  await refused("the buyer cannot cancel an approved order", buyer, move(first.id, "cancelled"));
+
+  // Payment rules.
+  await fails("payment needs an amount", admin, move(first.id, "payment_pending"), /agreed amount/);
+  await fails(
+    "only COD skips payment",
+    admin,
+    move(first.id, "processing"),
+    /agreed amount|cash on delivery/,
+  );
+  await allowed(
+    "admin records the amount",
+    admin,
+    `update public.orders set agreed_amount = 90000 where id = '${first.id}'`,
+  );
+  await fails(
+    "bank transfer cannot skip payment",
+    admin,
+    move(first.id, "processing"),
+    /cash on delivery/,
+  );
+  await allowed("payment is pending", admin, move(first.id, "payment_pending"));
+  await fails(
+    "the amount cannot be removed now",
+    admin,
+    `update public.orders set agreed_amount = null where id = '${first.id}'`,
+    /agreed amount/,
+  );
+  await fails("paid needs a verified record", admin, move(first.id, "paid"), /verified payment/);
+  await allowed(
+    "admin records an unverified claim",
+    admin,
+    `insert into public.order_payment_records (order_id, method, note) values ('${first.id}', 'bank_transfer', 'claimed')`,
+  );
+  await fails(
+    "an unverified record is not enough",
+    admin,
+    move(first.id, "paid"),
+    /verified payment/,
+  );
+  check(
+    "amount history is kept with the author",
+    (await count(
+      admin,
+      "order_amount_history",
+      `order_id = '${first.id}' and new_amount = 90000 and changed_by = '${USERS.admin}'`,
+    )) === 1,
+  );
+  check("the buyer cannot read it", (await count(buyer, "order_amount_history")) === 0);
+  check("nor can admin without 2FA", (await count(half, "order_amount_history")) === 0);
+  await refused(
+    "nobody can write the history by hand",
+    admin,
+    `insert into public.order_amount_history (order_id, new_amount) values ('${first.id}', 1)`,
+  );
+  check("the buyer reads no internal notes", (await count(buyer, "order_internal_notes")) === 0);
+
+  // Cancelling after approval returns the stock, once.
+  await allowed("admin cancels the approved order", admin, move(first.id, "cancelled"));
+  check("stock comes back", (await stock()) === 3);
+  check(
+    "exactly one release",
+    (await count(
+      admin,
+      "stock_movements",
+      `order_id = '${first.id}' and reason = 'release' and delta = 2`,
+    )) === 1,
+  );
+  await refused("a cancelled order stays cancelled", admin, move(first.id, "approved"));
+  await fails(
+    "its amount is fixed",
+    admin,
+    `update public.orders set agreed_amount = 1 where id = '${first.id}'`,
+    /fixed/,
+  );
+  check("stock is still right", (await stock()) === 3);
+
+  // Two requests for the last units: only one can be approved.
+  await fill(2);
+  await allowed("second order", buyer, place("cash_on_delivery"));
+  const second = await newest();
+  await fill(2);
+  await allowed("third order for the same units", buyer, place("cash_on_delivery"));
+  const third = await newest();
+  await allowed("the first of the two is approved", admin, move(second.id, "approved"));
+  await fails(
+    "the other cannot be",
+    admin,
+    move(third.id, "approved"),
+    /not enough stock for Phase Six Switch/,
+  );
+  check(
+    "and it stays pending with no movement",
+    (await one(`select status from public.orders where id = '${third.id}'`)).status ===
+      "pending_approval" &&
+      (await stock()) === 1 &&
+      (await count(admin, "stock_movements", `order_id = '${third.id}'`)) === 0,
+  );
+  await allowed("the buyer cancels their pending order", buyer, move(third.id, "cancelled"));
+  check(
+    "which releases nothing",
+    (await stock()) === 1 &&
+      (await count(admin, "stock_movements", `order_id = '${third.id}'`)) === 0,
+  );
+  check(
+    "the team hears of the cancellation",
+    (await count(
+      admin,
+      "notifications",
+      `order_id = '${third.id}' and type = 'order.cancelled'`,
+    )) === 1,
+  );
+
+  // Cash on delivery: straight to processing, then paid on delivery.
+  await allowed(
+    "COD amount",
+    admin,
+    `update public.orders set agreed_amount = 100 where id = '${second.id}'`,
+  );
+  await allowed("COD goes to processing", admin, move(second.id, "processing"));
+  await fails(
+    "completing needs the payment",
+    admin,
+    move(second.id, "completed"),
+    /verified payment/,
+  );
+  await allowed(
+    "payment received on delivery",
+    admin,
+    `insert into public.order_payment_records (order_id, method, note, verified) values ('${second.id}', 'cash_on_delivery', 'received', true)`,
+  );
+  await allowed("COD completes", admin, move(second.id, "completed"));
+  check("completing takes no more stock", (await stock()) === 1);
+
+  // Five successful orders an hour.
+  for (const attempt of [4, 5]) {
+    await fill(1);
+    await allowed(`order ${attempt}`, buyer, place());
+  }
+  await fill(1);
+  await fails("the sixth within an hour is refused", buyer, place(), /too_many_orders/);
+  check("and nothing was created", (await ordersOfCarol()) === 5);
+}
+
+// ── the screens and the database agree on each step's conditions ─────
+{
+  const differences = [];
+  let tried = 0;
+  for (const from of ORDER_STATUSES) {
+    for (const to of NEXT_ORDER_STATUSES[from]) {
+      for (const agreedAmount of [null, 1]) {
+        for (const paymentMethod of ["cash_on_delivery", "bank_transfer"]) {
+          for (const paymentVerified of [false, true]) {
+            tried += 1;
+            await db.exec("begin");
+            let accepted = true;
+            try {
+              const { id } = await one(`insert into public.orders
+                (user_id, status, contact_name, contact_email, contact_phone, agreed_amount, payment_method)
+                values ('${USERS.bob}', '${from}', 'Bob', 'bob@example.com', '03001234567',
+                  ${agreedAmount ?? "null"}, '${paymentMethod}') returning id`);
+              if (paymentVerified) {
+                await db.query(`insert into public.order_payment_records (order_id, method, note, verified)
+                  values ('${id}', '${paymentMethod}', 'x', true)`);
+              }
+              await db.query(`update public.orders set status = '${to}' where id = '${id}'`);
+            } catch {
+              accepted = false;
+            }
+            await db.exec("rollback");
+            const facts = { status: from, agreedAmount, paymentMethod, paymentVerified };
+            if (accepted !== (blockedReason(facts, to) === null)) {
+              differences.push(JSON.stringify([facts, to, accepted]));
+            }
+          }
+        }
+      }
+    }
+  }
+  check(
+    `conditions match the database in all ${tried} cases`,
+    differences.length === 0,
+    differences.slice(0, 3).join(" "),
   );
 }
 

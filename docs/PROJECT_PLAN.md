@@ -13,7 +13,7 @@ Audit: [AUDIT_REPORT.md](AUDIT_REPORT.md) · Last updated: 25 December 2026
 | 4 | Admin dashboard | **Built on `phase-4-admin`; not yet tried against the real Supabase project** |
 | 5 | Public dynamic pages | **Built on `phase-5-public` (from `phase-4-admin`); not yet tried against the real Supabase project** |
 | 5+ | Premium redesign and Phase 5 follow-up | **Built on `phase-5-premium` (from `phase-5-public`); not yet tried against the real Supabase project** |
-| 6 | Orders and commerce | Not started |
+| 6 | Orders and commerce | **Built on `phase-6-orders` (from `phase-5-premium`); not yet tried against the real Supabase project** |
 | 7 | Client dashboard and support | Not started |
 | 8 | SEO, performance, security review, launch | Not started |
 
@@ -317,6 +317,52 @@ No migration. Every public and sign-in page now shares one design (surfaces, but
 **Migration:** `0013_order_functions.sql`.
 **Acceptance:** browser cannot set amount or status; amount appears only after the admin records it; status change shows on the client screen and slip; every change is in the history; no duplicate order numbers.
 **Manual:** provide payment account details; set up an email provider if wanted.
+
+### Phase 6 result
+
+**What a customer does:** adds products, servers or services to the cart; prints or downloads a quotation; places the order at `/dashboard/checkout`; gets an order slip with a number, a PDF file and a print view; follows the status under "My orders"; cancels only while the order is pending or contacted. No price appears anywhere until an administrator saves an agreed amount.
+
+**What an administrator does:** filters orders, moves them through the allowed statuses, saves the agreed amount, records and verifies payments by hand, writes internal notes, and manages coupons (kept for later; checkout has no coupon field).
+
+**Rules the database enforces**
+
+| Rule | How |
+|---|---|
+| An order is created only from the saved cart, all at once | `place_order()`; customers can no longer insert orders or items directly |
+| Number, status and amount are never taken from the browser | database sequence and defaults |
+| At most 5 orders per account per hour | counted in the database |
+| Stock is checked at placement, taken once at approval, returned once on cancellation | trigger with row locks and `stock_movements` |
+| Payment steps need an agreed amount; "Paid" and "Completed" need a verified payment record | trigger |
+| Amount and payment method are fixed once paid, completed or cancelled | trigger |
+| "Approved" goes straight to "Processing" only for Cash on Delivery | trigger |
+| Every amount change and status change is kept | `order_amount_history`, `order_status_history` |
+
+**Also:** in-app notices for the team (new order, cancelled by customer) and the customer (received, status, amount). No email is sent: no email provider is configured.
+
+**Limits:** the PDF file cannot write Urdu or other non-Latin text; the page then offers print view only. Built-in servers and services have no database record, so they can be ordered only after they are imported or added in the dashboard. Licenses are not linked to orders yet (Phase 7). Order pages are at `/dashboard/orders/<number>`.
+
+**Tested locally:** typecheck, lint, build, `npm audit`, `test:logic`, `db:test` (includes `master.sql` run again on a database with data), `test:routes`, and HTTP and browser runs against a stand-in for Supabase, with screenshots at 360, 768 and 1366 px in light and dark. **Not tested:** the real Supabase services, two people acting at the same moment (the local database has one connection), the PDF on Vercel.
+
+### Set up on the real project
+1. SQL Editor: run all of `supabase/master.sql`, then run it again. Both runs must succeed.
+2. Check:
+```sql
+select count(*) from pg_tables where schemaname = 'public';   -- 36
+select has_function_privilege('anon',
+  'public.place_order(text,text,text,text,text,text,text,public.payment_method)', 'execute');  -- false
+select has_function_privilege('authenticated',
+  'public.place_order(text,text,text,text,text,text,text,public.payment_method)', 'execute');  -- true
+select tablename, with_check from pg_policies
+where policyname in ('orders_create', 'order_items_create');   -- both mention is_admin only
+select tgname from pg_trigger
+where tgrelid = 'public.orders'::regclass and tgname in
+  ('zz_order_rules', 'move_stock', 'record_amount', 'notify_order');   -- four rows
+```
+3. With a test customer account, place an order for a test product with stock. In the console approve it (stock goes down once), then cancel it (stock comes back once). Delete the test product afterwards.
+4. Open the order's PDF on the deployed site and check the logo and text.
+5. With a second customer account, open the first customer's order address: it must say the page was not found.
+
+**Risks:** an order request does not reserve stock, so two requests can be placed for the last unit; the second approval is refused with a message.
 
 ## Phase 7 — Client dashboard and support
 

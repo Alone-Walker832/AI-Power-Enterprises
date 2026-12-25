@@ -45,7 +45,7 @@ async function publishedProduct(db: Session, productId: string) {
 async function putInCart(
   db: Session,
   userId: string,
-  column: "product_id" | "server_id",
+  column: "product_id" | "server_id" | "service_id",
   itemId: string,
   quantity: number,
 ) {
@@ -87,6 +87,28 @@ export async function addToCart(productId: string, quantity: number): Promise<Sh
   if (!(await putInCart(session.db, session.userId, "product_id", productId, quantity))) {
     return FAILED;
   }
+  refresh();
+  return done("Added to your cart.");
+}
+
+/** A server or service from the dashboard. Only published ones can be added. */
+export async function addItemToCart(kind: "server" | "service", id: string): Promise<ShopResult> {
+  if (!isUuid(id) || (kind !== "server" && kind !== "service")) return FAILED;
+  const session = await customer();
+  if ("status" in session) return session;
+
+  const { data } = await session.db
+    .from(`${kind}s`)
+    .select("*")
+    .eq("id", id)
+    .eq("status", "published")
+    .maybeSingle();
+  if (!data) return GONE;
+  if ((data as { stock?: number | null }).stock === 0) {
+    return { status: "error", message: "This item is out of stock." };
+  }
+
+  if (!(await putInCart(session.db, session.userId, `${kind}_id`, id, 1))) return FAILED;
   refresh();
   return done("Added to your cart.");
 }

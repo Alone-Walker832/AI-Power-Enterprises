@@ -17,7 +17,8 @@ export type ResourceKey =
   | "clients"
   | "faqs"
   | "sections"
-  | "licenses";
+  | "licenses"
+  | "coupons";
 
 export type ColumnKind = "title" | "text" | "status" | "stock" | "yesno" | "date" | "datetime";
 
@@ -753,6 +754,77 @@ export const RESOURCES: Record<ResourceKey, Resource> = {
           },
           status("published"),
           sortOrder,
+        ],
+      },
+    ],
+  },
+
+  coupons: {
+    key: "coupons",
+    table: "coupons",
+    singular: "Coupon",
+    plural: "Coupons",
+    description:
+      "Kept for later. Checkout does not accept coupons, because no price is shown when an order is placed; apply an agreed discount to the agreed amount.",
+    select: "id, code, discount_type, discount_value, ends_at, active, updated_at",
+    columns: [
+      { key: "code", label: "Code", kind: "title" },
+      { key: "discount_type", label: "Type" },
+      { key: "discount_value", label: "Value" },
+      { key: "ends_at", label: "Ends", kind: "datetime" },
+      { key: "active", label: "Active", kind: "yesno" },
+    ],
+    search: ["code", "description"],
+    filters: [
+      {
+        name: "active",
+        label: "Active",
+        column: "active",
+        options: [
+          { value: "true", label: "Active" },
+          { value: "false", label: "Switched off" },
+        ],
+      },
+    ],
+    order: [{ column: "code", ascending: true }],
+    titleColumn: "code",
+    publicPaths: () => [],
+    sections: [
+      {
+        title: "Coupon",
+        fields: [
+          {
+            name: "code",
+            label: "Code",
+            kind: "text",
+            required: true,
+            min: 3,
+            max: 40,
+            upper: true,
+          },
+          { name: "description", label: "Description", kind: "text", max: 300 },
+          {
+            name: "discount_type",
+            label: "Discount type",
+            kind: "select",
+            required: true,
+            initial: "percent",
+            options: [
+              { value: "percent", label: "Percent" },
+              { value: "fixed", label: "Fixed amount" },
+            ],
+          },
+          {
+            name: "discount_value",
+            label: "Value",
+            kind: "decimal",
+            required: true,
+            help: "A percent up to 100, or an amount in PKR.",
+          },
+          { name: "starts_at", label: "Starts (Pakistan time)", kind: "datetime" },
+          { name: "ends_at", label: "Ends (Pakistan time)", kind: "datetime" },
+          { name: "max_uses", label: "Maximum uses", kind: "integer", min: 1 },
+          { name: "active", label: "Active", kind: "checkbox", initial: true },
         ],
       },
     ],

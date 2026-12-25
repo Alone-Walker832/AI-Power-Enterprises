@@ -1,12 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { Heart, LayoutDashboard, ShoppingCart, UserRound } from "lucide-react";
+import { Heart, LayoutDashboard, Package, ShoppingCart, UserRound } from "lucide-react";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 
 const ITEMS = [
   { href: "/dashboard", label: "Overview", icon: LayoutDashboard },
+  { href: "/dashboard/orders", label: "Orders", icon: Package },
   { href: "/dashboard/cart", label: "Cart", icon: ShoppingCart },
   { href: "/dashboard/wishlist", label: "Wishlist", icon: Heart },
   { href: "/dashboard/profile", label: "Profile", icon: UserRound },
@@ -15,11 +16,12 @@ const ITEMS = [
 export function DashboardNav() {
   const pathname = usePathname();
   return (
-    <nav aria-label="Account" className="md:w-52 md:shrink-0">
+    <nav aria-label="Account" className="md:w-52 md:shrink-0 print:hidden">
       {/* Phones get equal columns, so no tab is ever pushed off the screen. */}
       <ul className="grid auto-cols-fr grid-flow-col gap-1 md:flex md:flex-col">
         {ITEMS.map(({ href, label, icon: Icon }) => {
-          const active = pathname === href;
+          // A section stays marked on its inner pages.
+          const active = href === "/dashboard" ? pathname === href : pathname.startsWith(href);
           return (
             <li key={href}>
               <Link

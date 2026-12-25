@@ -13,7 +13,12 @@ import {
 import { unwrap } from "@/lib/admin/errors";
 import { formatAmount, formatDateTime, label } from "@/lib/admin/format";
 import { requireAdmin } from "@/lib/admin/guard";
-import { NEXT_ORDER_STATUSES, PAYMENT_METHODS, type OrderStatus } from "@/lib/admin/order-status";
+import {
+  blockedReason,
+  NEXT_ORDER_STATUSES,
+  PAYMENT_METHODS,
+  type OrderStatus,
+} from "@/lib/admin/order-status";
 import { contactName, contactsById } from "@/lib/admin/queries";
 import { isUuid } from "@/lib/admin/text";
 
@@ -26,7 +31,9 @@ const MethodOptions = () =>
 
 function Address({ value }: { value: unknown }) {
   if (!value || typeof value !== "object") return <>—</>;
-  const lines = Object.values(value as Record<string, unknown>).filter(
+  // Street before city: the database does not keep the order the keys were written in.
+  const { address, city, ...rest } = value as Record<string, unknown>;
+  const lines = [address, ...Object.values(rest), city].filter(
     (part): part is string => typeof part === "string" && part.length > 0,
   );
   return <>{lines.join(", ") || "—"}</>;
@@ -39,8 +46,12 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   const order = unwrap(await supabase.from("orders").select("*").eq("id", id).maybeSingle());
   if (!order) notFound();
 
-  const [items, history, notes, payments] = await Promise.all([
-    supabase.from("order_items").select("*").eq("order_id", id).order("created_at"),
+  const [items, history, notes, payments, amounts] = await Promise.all([
+    supabase
+      .from("order_items")
+      .select("*, products(stock), servers(stock)")
+      .eq("order_id", id)
+      .order("created_at"),
     supabase.from("order_status_history").select("*").eq("order_id", id).order("created_at"),
     supabase
       .from("order_internal_notes")
@@ -52,6 +63,11 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
       .select("*")
       .eq("order_id", id)
       .order("created_at", { ascending: false }),
+    supabase
+      .from("order_amount_history")
+      .select("*")
+      .eq("order_id", id)
+      .order("created_at", { ascending: false }),
   ]).then((results) => results.map((result) => unwrap(result) ?? []));
 
   const people = await contactsById(supabase, [
@@ -59,10 +75,21 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
     ...history!.map((entry) => entry.changed_by),
     ...notes!.map((note) => note.author_id),
     ...payments!.map((payment) => payment.recorded_by),
+    ...amounts!.map((change) => change.changed_by),
   ]);
   const account = people.get(order.user_id);
   const status = order.status as OrderStatus;
   const next = NEXT_ORDER_STATUSES[status];
+  const facts = {
+    status,
+    agreedAmount: order.agreed_amount,
+    paymentMethod: order.payment_method,
+    paymentVerified: payments!.some((payment) => payment.verified),
+  };
+  // Only steps that can be taken now get a button; the others say what is missing.
+  const open = next.filter((to) => blockedReason(facts, to) === null);
+  const closed = next.filter((to) => blockedReason(facts, to) !== null);
+  const fixed = status === "paid" || status === "completed" || status === "cancelled";
   const message = `Assalam o Alaikum ${order.contact_name}, this is AI Power Enterprises about your order ${order.order_number}.`;
 
   return (
@@ -81,30 +108,40 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
             This order is {label(status).toLowerCase()} and cannot change any more.
           </p>
         ) : (
-          <div className="flex flex-wrap gap-2">
-            {next.map((to) => (
-              <ConfirmButton
-                key={to}
-                action={changeOrderStatus.bind(null, id, status, to)}
-                title={`Move to “${label(to)}”?`}
-                description={
-                  to === "cancelled"
-                    ? "The order is closed. This cannot be undone."
-                    : status === "approved" &&
-                        to === "processing" &&
-                        order.payment_method !== "cash_on_delivery"
-                      ? "Processing straight after approval is meant for Cash on Delivery. The order cannot be moved back."
-                      : "The customer sees the new status. It cannot be moved back."
-                }
-                confirmLabel={label(to)}
-                destructive={to === "cancelled"}
-                variant={to === "cancelled" ? "outline" : "default"}
-                className="h-10 rounded-xl"
-              >
-                {label(to)}
-              </ConfirmButton>
-            ))}
-          </div>
+          <>
+            <div className="flex flex-wrap gap-2">
+              {open.map((to) => (
+                <ConfirmButton
+                  key={to}
+                  action={changeOrderStatus.bind(null, id, status, to)}
+                  title={`Move to “${label(to)}”?`}
+                  description={
+                    to === "cancelled"
+                      ? "The order is closed and any stock taken for it is returned. This cannot be undone."
+                      : to === "approved"
+                        ? "Stock is taken for the items whose stock is counted. The customer sees the new status."
+                        : "The customer sees the new status. It cannot be moved back."
+                  }
+                  confirmLabel={label(to)}
+                  destructive={to === "cancelled"}
+                  variant={to === "cancelled" ? "outline" : "default"}
+                  className="h-10 rounded-xl"
+                >
+                  {label(to)}
+                </ConfirmButton>
+              ))}
+            </div>
+            {closed.length > 0 && (
+              <ul className="mt-3 space-y-1 text-sm text-muted-foreground">
+                {closed.map((to) => (
+                  <li key={to}>
+                    <strong className="text-foreground">{label(to)}:</strong>{" "}
+                    {blockedReason(facts, to)}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </>
         )}
       </Panel>
 
@@ -152,30 +189,54 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
               {formatAmount(order.agreed_amount, order.currency)}
             </strong>
           </p>
-          <ActionForm action={setAgreedAmount.bind(null, id)} className="space-y-3">
-            <label className="block text-sm font-medium">
-              Agreed amount ({order.currency})
-              <input
-                name="agreed_amount"
-                inputMode="decimal"
-                defaultValue={order.agreed_amount ?? ""}
-                placeholder="Leave empty for “to be discussed”"
-                className={inputClass}
-              />
-            </label>
-            <label className="block text-sm font-medium">
-              Payment method
-              <select
-                name="payment_method"
-                defaultValue={order.payment_method ?? ""}
-                className={inputClass}
-              >
-                <option value="">— Not chosen —</option>
-                <MethodOptions />
-              </select>
-            </label>
-            <SubmitButton>Save</SubmitButton>
-          </ActionForm>
+          {fixed ? (
+            <p className="text-sm text-muted-foreground">
+              The order is {label(status).toLowerCase()}: the amount and payment method can no
+              longer change.
+            </p>
+          ) : (
+            <ActionForm action={setAgreedAmount.bind(null, id)} className="space-y-3">
+              <label className="block text-sm font-medium">
+                Agreed amount ({order.currency})
+                <input
+                  name="agreed_amount"
+                  inputMode="decimal"
+                  defaultValue={order.agreed_amount ?? ""}
+                  placeholder="Leave empty for “to be discussed”"
+                  className={inputClass}
+                />
+              </label>
+              <label className="block text-sm font-medium">
+                Payment method
+                <select
+                  name="payment_method"
+                  defaultValue={order.payment_method ?? ""}
+                  className={inputClass}
+                >
+                  <option value="">— Not chosen —</option>
+                  <MethodOptions />
+                </select>
+              </label>
+              <SubmitButton>Save</SubmitButton>
+            </ActionForm>
+          )}
+          {amounts!.length > 0 && (
+            <div className="mt-4 border-t border-border/60 pt-3">
+              <h3 className="text-sm font-semibold">Amount history</h3>
+              <ul className="mt-2 space-y-1 text-xs text-muted-foreground">
+                {amounts!.map((change) => (
+                  <li key={change.id}>
+                    {formatAmount(change.old_amount, change.currency)} →{" "}
+                    <strong className="text-foreground">
+                      {formatAmount(change.new_amount, change.currency)}
+                    </strong>{" "}
+                    · {contactName(people.get(change.changed_by))} ·{" "}
+                    {formatDateTime(change.created_at)}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
         </Panel>
       </div>
 
@@ -183,12 +244,17 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
         {items!.length === 0 ? (
           <p className="text-sm text-muted-foreground">This order has no items.</p>
         ) : (
-          <Table head={["Item", "Type", "Quantity", "Note"]}>
+          <Table head={["Item", "Type", "Quantity", "In stock now", "Note"]}>
             {items!.map((item) => (
               <tr key={item.id}>
                 <Cell className="font-medium">{item.name}</Cell>
                 <Cell>{label(item.item_type)}</Cell>
                 <Cell>{item.quantity}</Cell>
+                <Cell>
+                  {(item.products ?? item.servers)
+                    ? ((item.products ?? item.servers).stock ?? "Not counted")
+                    : "—"}
+                </Cell>
                 <Cell>{item.notes || "—"}</Cell>
               </tr>
             ))}

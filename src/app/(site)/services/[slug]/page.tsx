@@ -11,6 +11,7 @@ import { getContact, getServices, type PublicService } from "@/lib/public-data";
 import { bookHref } from "@/lib/public-map";
 import { pageMetadata } from "@/lib/seo";
 import { PriceNotice } from "@/components/marketing/price-notice";
+import { AddToOrder } from "@/components/orders/add-to-order";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -75,6 +76,7 @@ export default async function Page({ params }: Props) {
               <CalendarCheck aria-hidden="true" /> Book Service
             </Link>
           </Button>
+          <AddToOrder kind="service" id={service.id} path={path} />
           <span className="text-sm font-semibold text-hero-accent">Price on request</span>
           {service.duration && (
             <span className="inline-flex items-center gap-1.5 text-sm text-hero-muted">

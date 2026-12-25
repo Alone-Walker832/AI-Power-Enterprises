@@ -28,6 +28,7 @@ import partnerDell from "@/assets/partners/dell.jpeg";
 import { ServerGallery } from "@/components/servers/server-gallery";
 import type { CatalogServer } from "@/lib/catalog";
 import { PriceNotice } from "@/components/marketing/price-notice";
+import { AddToOrder } from "@/components/orders/add-to-order";
 
 // ═══════════════════════════════════════════════════════════════════
 // SPEC ROW
@@ -199,6 +200,14 @@ export function ServerDetail({
                     WhatsApp Enquiry
                   </a>
                 </Button>
+                {server.id && server.stock !== 0 && (
+                  <AddToOrder
+                    kind="server"
+                    id={server.id}
+                    path={`/servers/${server.slug}`}
+                    className="w-full sm:w-auto"
+                  />
+                )}
               </div>
               <PriceNotice />
             </div>

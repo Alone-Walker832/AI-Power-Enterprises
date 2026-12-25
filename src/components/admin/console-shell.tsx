@@ -9,6 +9,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import {
+  BadgePercent,
   BellRing,
   Boxes,
   CalendarClock,
@@ -49,6 +50,7 @@ const NAV: Item[] = [
   { label: "Categories", href: "categories", icon: FolderTree },
   { label: "Orders", href: "orders", icon: ShoppingCart },
   { label: "Customers", href: "customers", icon: Users },
+  { label: "Coupons", href: "coupons", icon: BadgePercent },
   { label: "Tickets", href: "tickets", icon: Ticket },
   { label: "SLA Expiry", href: "sla", icon: CalendarClock },
   { label: "Inventory Alerts", href: "inventory", icon: Boxes },

@@ -9,6 +9,8 @@ export type ServerImage = { src: string; alt: string };
 export type ServerSpec = { label: string; value: string };
 
 export type CatalogServer = {
+  /** Present only for a model saved in the dashboard: only those can be ordered. */
+  id?: string;
   brand: "hpe" | "dell";
   slug: string;
   model: string;
@@ -77,6 +79,7 @@ export function fromBuiltIn(source: ServerModel): CatalogServer {
 
 /** A row of public.servers with its images. */
 export interface ServerRow {
+  id?: string;
   slug: string;
   brand: string;
   model: string;
@@ -125,6 +128,7 @@ export function fromRow(row: ServerRow, imageUrl: (path: string) => string): Cat
   const brand = row.brand;
   if (brand !== "dell" && brand !== "hpe") return null;
   return {
+    ...(row.id && { id: row.id }),
     brand,
     slug: row.slug,
     model: row.model,

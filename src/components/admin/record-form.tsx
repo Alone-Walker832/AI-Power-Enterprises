@@ -156,7 +156,9 @@ function FieldInput({
         {...(value === undefined ? { defaultValue: text } : { value })}
         onChange={onText ? (event) => onText(event.target.value) : undefined}
         placeholder={field.placeholder}
-        inputMode={field.kind === "integer" ? "numeric" : undefined}
+        inputMode={
+          field.kind === "integer" ? "numeric" : field.kind === "decimal" ? "decimal" : undefined
+        }
         autoComplete="off"
         className={cn(inputClass, invalid)}
       />

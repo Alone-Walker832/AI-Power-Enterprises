@@ -94,7 +94,11 @@ export default async function Page({
         <ConfirmButton
           action={deleteRecord.bind(null, resource.key, id)}
           title={`Delete this ${singular}?`}
-          description={`“${title}” and its images are removed permanently. To hide it instead, set its status to Archived.`}
+          description={
+            resource.key === "coupons"
+              ? `“${title}” is removed permanently. To stop it instead, switch off Active.`
+              : `“${title}” and its images are removed permanently. To hide it instead, set its status to Archived.`
+          }
           confirmLabel={`Delete ${singular}`}
           destructive
           variant="destructive"

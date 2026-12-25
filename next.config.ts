@@ -62,6 +62,8 @@ const nextConfig: NextConfig = {
       : [],
   },
   turbopack: { root: process.cwd() },
+  // The PDF routes read the logo from disk, so it has to travel with them.
+  outputFileTracingIncludes: { "/dashboard/**": ["./public/logo.png"] },
   async headers() {
     return [
       { source: "/:path*", headers: securityHeaders },

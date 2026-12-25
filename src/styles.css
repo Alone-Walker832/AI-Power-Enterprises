@@ -902,3 +902,27 @@
     color-mix(in oklab, var(--primary) 7%, var(--card));
   box-shadow: var(--card-shadow);
 }
+
+/* ─── Printing a slip or quotation (A4) ─── */
+@page {
+  size: A4;
+  margin: 14mm;
+}
+@media print {
+  .print-sheet {
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  /* The page around the sheet: no toasts, floating buttons or dark background on paper. */
+  [data-sonner-toaster],
+  .scroll-progress {
+    display: none !important;
+  }
+  html,
+  body {
+    background: #fff !important;
+  }
+}
