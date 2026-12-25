@@ -1,6 +1,6 @@
 # AI Power Enterprises — Execution Plan
 
-Audit: [AUDIT_REPORT.md](AUDIT_REPORT.md) · Last updated: 24 December 2026
+Audit: [AUDIT_REPORT.md](AUDIT_REPORT.md) · Last updated: 25 December 2026
 
 ## Status
 
@@ -9,8 +9,8 @@ Audit: [AUDIT_REPORT.md](AUDIT_REPORT.md) · Last updated: 24 December 2026
 | 0 | Urgent live fixes | Committed on `phase-0-live-fixes`, not merged to `main` |
 | 1 | Next.js migration and design system | Built on `phase-1-nextjs`, **not merged to `main`**: the live site is still the old version |
 | 2 | Supabase database | Built on `phase-2-supabase`; SQL (0001–0009) run on the real project; **not merged to `main`** |
-| 3 | Authentication and security | **Built on `phase-3-auth`; not yet tried against the real Supabase project** |
-| 4 | Admin dashboard | Not started |
+| 3 | Authentication and security | Built and pushed on `phase-3-auth`; **not yet tried against the real Supabase project** |
+| 4 | Admin dashboard | **Built on `phase-4-admin`; not yet tried against the real Supabase project** |
 | 5 | Public dynamic pages | Not started |
 | 6 | Orders and commerce | Not started |
 | 7 | Client dashboard and support | Not started |
@@ -205,6 +205,46 @@ Then: sign in with the wrong password (generic error); sign in correctly and con
 **Migration:** `0011_admin_functions.sql`.
 **Acceptance:** add, edit and delete shows on the public page without a redeploy once that section is switched to the database; uploads limited by type and size.
 **Manual:** check content and upload real images.
+
+### Phase 4 result
+
+All dashboard sections are built: products, servers, services, categories, blog, partners, clients, FAQs, homepage sections, licenses, orders, customers, tickets, SLA expiry, inventory alerts, enquiries and settings.
+
+**What the website reads today.** Only the server catalog, switched under Settings:
+
+| Setting | Server pages show |
+|---|---|
+| Built-in catalog (default) | the 82 models in the code |
+| Built-in catalog plus dashboard | the built-in models; a published dashboard server with the same address replaces one, new ones are added |
+| Dashboard only | exactly the published dashboard servers |
+
+Products, services, blog, partners, clients, FAQs, homepage sections and contact details are saved now and shown publicly in Phase 5.
+
+**Blocking a customer** uses two locks:
+1. `profiles.blocked`, with a restrictive row level security policy on every customer table, so an access token already issued can read and write nothing. Account pages sign the person out.
+2. A Supabase Auth ban, so they cannot sign in or refresh a session.
+
+Only `admin_set_customer_blocked` changes the flag. Administrator accounts cannot be blocked.
+
+**Other rules:** photos go from the browser to storage through a one-time signed address and are checked again by their content; stock changes only through the stock ledger; an edit is refused if someone else saved first; payment records cannot be edited or deleted; a category with items can be archived, not deleted. `0011` adds a fifth bucket, `site-images`, for partner and client logos.
+
+**Tested locally:** `npm run test:logic`, `npm run db:test`, `npm run test:routes`, and browser runs of every section against real Postgres and PostgREST with stand-ins for Supabase Auth and Storage. **Not tested:** the real Supabase Auth and Storage services.
+
+**Known gap:** `sitemap.xml` lists the built-in server pages only. Before switching to "Dashboard only", note that new dashboard addresses are not listed and removed ones still are (fixed in Phase 5).
+
+### Set up on the real project
+1. SQL Editor: run all of `supabase/master.sql`, then run it again. Both runs must succeed.
+2. Check:
+```sql
+select count(*) from pg_tables where schemaname = 'public';                        -- 35
+select count(*) from storage.buckets;                                             -- 5
+select count(*) from pg_policies where policyname = 'not_blocked';                 -- 15
+select has_function_privilege('anon', 'public.admin_dashboard_stats()', 'execute');  -- false
+```
+3. Sign in to the console and add one test server with a photo; delete it afterwards.
+4. Block a test customer, confirm they cannot sign in, then unblock.
+
+**Risks:** free-tier storage is 1 GB, so compress photos before uploading many.
 
 ## Phase 5 — Public dynamic pages
 

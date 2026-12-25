@@ -79,7 +79,7 @@ function RelatedCard({ server }: { server: CatalogServer }) {
           {server.shortModel}
         </p>
         <p className="text-[10px] text-muted-foreground">
-          {server.generation} · {server.formFactor}
+          {[server.generation, server.formFactor].filter(Boolean).join(" · ")}
         </p>
       </div>
       <ArrowRight className="size-3.5 shrink-0 text-muted-foreground group-hover:text-primary transition-colors" />
@@ -144,12 +144,16 @@ export function ServerDetail({
                     {isHpe ? "HPE ProLiant" : "Dell PowerEdge"}
                   </span>
                 </div>
-                <Badge variant="secondary" className="text-[10px] uppercase tracking-wider">
-                  {server.formFactor} Rack
-                </Badge>
-                <Badge variant="outline" className="text-[10px]">
-                  {server.generation} · {server.generationYear}
-                </Badge>
+                {server.formFactor && (
+                  <Badge variant="secondary" className="text-[10px] uppercase tracking-wider">
+                    {server.formFactor} Rack
+                  </Badge>
+                )}
+                {server.generation && (
+                  <Badge variant="outline" className="text-[10px]">
+                    {[server.generation, server.generationYear].filter(Boolean).join(" · ")}
+                  </Badge>
+                )}
               </div>
 
               {/* Model name */}
@@ -158,10 +162,14 @@ export function ServerDetail({
               </h1>
 
               {/* Tagline */}
-              <p className="text-base text-hero-muted sm:text-lg">{server.tagline}</p>
+              {server.tagline && (
+                <p className="text-base text-hero-muted sm:text-lg">{server.tagline}</p>
+              )}
 
               {/* Description */}
-              <p className="text-sm text-hero-muted/90 leading-relaxed">{server.description}</p>
+              {server.description && (
+                <p className="text-sm text-hero-muted/90 leading-relaxed">{server.description}</p>
+              )}
 
               {/* CTA buttons */}
               <div className="flex flex-col gap-3 pt-1 sm:flex-row sm:flex-wrap">
@@ -239,7 +247,7 @@ export function ServerDetail({
                       {server.shortModel}
                     </p>
                     <p className={`text-xs font-semibold mt-0.5 ${brandAccent}`}>
-                      {server.generation} · {server.formFactor}
+                      {[server.generation, server.formFactor].filter(Boolean).join(" · ")}
                     </p>
                   </div>
                 </div>
@@ -264,23 +272,31 @@ export function ServerDetail({
               </div>
               <div className="rounded-2xl border border-border bg-card shadow-sm overflow-hidden">
                 <div className="divide-y divide-border/60 px-5">
-                  <SpecRow icon={Cpu} label="Processors" value={server.cpu} />
-                  <SpecRow
-                    icon={Layers}
-                    label="Processor Sockets"
-                    value={`${server.sockets}-socket platform`}
-                  />
-                  <SpecRow icon={MemoryStick} label="Maximum Memory" value={server.ram} />
-                  <SpecRow
-                    icon={Tag}
-                    label="Memory Slots"
-                    value={`${server.dimmSlots} DIMM slots`}
-                  />
-                  <SpecRow icon={HardDrive} label="Drive Configuration" value={server.storage} />
-                  {server.raid && <SpecRow icon={HardDrive} label="RAID" value={server.raid} />}
-                  {server.specs.map((spec) => (
+                  {server.cpu && <SpecRow icon={Cpu} label="Processors" value={server.cpu} />}
+                  {server.sockets !== null && (
                     <SpecRow
-                      key={spec.label}
+                      icon={Layers}
+                      label="Processor Sockets"
+                      value={`${server.sockets}-socket platform`}
+                    />
+                  )}
+                  {server.ram && (
+                    <SpecRow icon={MemoryStick} label="Maximum Memory" value={server.ram} />
+                  )}
+                  {server.dimmSlots !== null && (
+                    <SpecRow
+                      icon={Tag}
+                      label="Memory Slots"
+                      value={`${server.dimmSlots} DIMM slots`}
+                    />
+                  )}
+                  {server.storage && (
+                    <SpecRow icon={HardDrive} label="Drive Configuration" value={server.storage} />
+                  )}
+                  {server.raid && <SpecRow icon={HardDrive} label="RAID" value={server.raid} />}
+                  {server.specs.map((spec, index) => (
+                    <SpecRow
+                      key={`${spec.label}-${index}`}
                       icon={
                         spec.label === "Networking"
                           ? Network
@@ -292,21 +308,35 @@ export function ServerDetail({
                       value={spec.value}
                     />
                   ))}
-                  <SpecRow
-                    icon={Settings}
-                    label={
-                      server.brand === "hpe"
-                        ? "Remote Management (iLO)"
-                        : "Remote Management (iDRAC)"
-                    }
-                    value={server.idrac}
-                  />
-                  <SpecRow icon={Server} label="Form Factor" value={`${server.formFactor} Rack`} />
-                  <SpecRow
-                    icon={Calendar}
-                    label="Generation"
-                    value={`${server.generation} (${server.generationYear})`}
-                  />
+                  {server.idrac && (
+                    <SpecRow
+                      icon={Settings}
+                      label={
+                        server.brand === "hpe"
+                          ? "Remote Management (iLO)"
+                          : "Remote Management (iDRAC)"
+                      }
+                      value={server.idrac}
+                    />
+                  )}
+                  {server.formFactor && (
+                    <SpecRow
+                      icon={Server}
+                      label="Form Factor"
+                      value={`${server.formFactor} Rack`}
+                    />
+                  )}
+                  {server.generation && (
+                    <SpecRow
+                      icon={Calendar}
+                      label="Generation"
+                      value={
+                        server.generationYear
+                          ? `${server.generation} (${server.generationYear})`
+                          : server.generation
+                      }
+                    />
+                  )}
                   {server.condition && (
                     <SpecRow icon={ShieldCheck} label="Condition" value={server.condition} />
                   )}
@@ -322,7 +352,7 @@ export function ServerDetail({
             </section>
 
             {/* Key Highlights */}
-            <section>
+            <section hidden={server.highlights.length === 0}>
               <div className="flex items-center gap-2 mb-4">
                 <ShieldCheck className="size-4 text-primary" />
                 <h2 className="font-display text-lg font-bold sm:text-xl">Key Highlights</h2>
@@ -342,7 +372,7 @@ export function ServerDetail({
             </section>
 
             {/* Use Cases */}
-            <section>
+            <section hidden={server.useCases.length === 0}>
               <div className="flex items-center gap-2 mb-4">
                 <Layers className="size-4 text-primary" />
                 <h2 className="font-display text-lg font-bold sm:text-xl">Ideal Use Cases</h2>

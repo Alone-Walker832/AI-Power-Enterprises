@@ -22,7 +22,8 @@
     "db:check": "node scripts/build-master-sql.mjs --check",
     "db:test": "node scripts/build-master-sql.mjs --check && node scripts/test-db.mjs",
     "admin:create": "node scripts/create-admin.mjs",
-    "test:routes": "node scripts/test-routes.mjs"
+    "test:routes": "node scripts/test-routes.mjs",
+    "test:logic": "node --test scripts/test-logic.mjs"
   },
   "dependencies": {
     "@radix-ui/react-dialog": "^1.1.15",

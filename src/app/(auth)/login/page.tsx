@@ -15,6 +15,7 @@ export const metadata: Metadata = { title: "Sign in | AI Power Enterprises" };
 const NOTICES: Record<string, string> = {
   link: "That link did not work. It may have expired, or been opened in another browser.",
   google: "Google sign-in is not available right now.",
+  blocked: "This account has been suspended. Please contact us.",
 };
 
 export default async function Page({

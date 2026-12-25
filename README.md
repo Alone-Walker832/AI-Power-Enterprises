@@ -25,6 +25,7 @@ npm run dev
 npm run typecheck
 npm run lint
 npm run build
+npm run test:logic    # the dashboard's rules: form checks, dates, search, image types
 npm run db:test   # master.sql in an in-memory Postgres, with security checks
 npm run test:routes   # after a build: admin path, sign-in redirects, nothing secret in the browser
 ```
@@ -68,7 +69,8 @@ Set them in `.env.local` locally and in Vercel project settings for production. 
 | `src/components/` | `layout/`, `servers/`, `shared/` and `ui/` components |
 | `src/data/companyData.ts` | Company details and shared content |
 | `src/data/servers/source.ts` | Server catalog data |
-| `src/lib/catalog.ts` | The only way components read the catalog (database in Phase 4) |
+| `src/lib/catalog.ts` | The only way components read the server catalog: built in, merged or database, chosen in the dashboard under Settings |
+| `src/lib/admin/`, `src/components/admin/` | Dashboard rules, actions and screens |
 | `supabase/migrations/` | Database changes, one file each. `npm run db:master` rebuilds `supabase/master.sql` |
 | `next.config.ts` | Security headers and caching |
 

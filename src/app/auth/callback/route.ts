@@ -11,6 +11,8 @@ export async function GET(request: NextRequest) {
   const next = safeNextPath(searchParams.get("next"));
   const to = (path: string) => NextResponse.redirect(new URL(path, request.url));
 
+  if (searchParams.get("error_code") === "user_banned") return to("/login?error=blocked");
+
   const supabase = await createSessionClient();
   if (!supabase || !code) return to("/login?error=link");
   const { error } = await supabase.auth.exchangeCodeForSession(code);

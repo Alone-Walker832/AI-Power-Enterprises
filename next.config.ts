@@ -3,13 +3,23 @@ import type { NextConfig } from "next";
 const isDev = process.env.NODE_ENV !== "production";
 const analytics = Boolean(process.env["NEXT_PUBLIC_GA_ID"] ?? process.env["VITE_GA_ID"]);
 
+// The one Supabase project: the dashboard uploads photos to it, and the site shows them from it.
+function supabaseOrigin(): URL | null {
+  try {
+    return new URL(process.env["NEXT_PUBLIC_SUPABASE_URL"] ?? "");
+  } catch {
+    return null;
+  }
+}
+const supabase = supabaseOrigin();
+
 const csp = [
   "default-src 'self'",
   `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}${analytics ? " https://www.googletagmanager.com" : ""}`,
   "style-src 'self' 'unsafe-inline'",
   "font-src 'self' data:",
-  "img-src 'self' data: https:",
-  `connect-src 'self'${analytics ? " https://*.google-analytics.com https://*.googletagmanager.com" : ""}`,
+  `img-src 'self' data: blob: https:${supabase?.protocol === "http:" ? ` ${supabase.origin}` : ""}`,
+  `connect-src 'self'${supabase ? ` ${supabase.origin}` : ""}${analytics ? " https://*.google-analytics.com https://*.googletagmanager.com" : ""}`,
   "frame-src https://maps.google.com https://www.google.com",
   "frame-ancestors 'none'",
   "base-uri 'self'",
@@ -37,7 +47,20 @@ const nextConfig: NextConfig = {
   agentRules: false,
   experimental: { agentUpgrade: false },
   reactStrictMode: true,
-  images: { formats: ["image/avif", "image/webp"] },
+  images: {
+    formats: ["image/avif", "image/webp"],
+    // Only the public image buckets of this project can be resized by the server.
+    remotePatterns: supabase
+      ? [
+          {
+            protocol: supabase.protocol === "http:" ? ("http" as const) : ("https" as const),
+            hostname: supabase.hostname,
+            port: supabase.port,
+            pathname: "/storage/v1/object/public/**",
+          },
+        ]
+      : [],
+  },
   turbopack: { root: process.cwd() },
   async headers() {
     return [

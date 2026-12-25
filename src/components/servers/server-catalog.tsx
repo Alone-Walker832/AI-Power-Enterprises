@@ -58,11 +58,13 @@ function ServerCard({ server, index }: { server: CatalogServer; index: number })
             loading="lazy"
           />
           <div className="flex items-center gap-1.5">
-            <span
-              className={`rounded-full border px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider ${badgeColor}`}
-            >
-              {server.formFactor}
-            </span>
+            {server.formFactor && (
+              <span
+                className={`rounded-full border px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider ${badgeColor}`}
+              >
+                {server.formFactor}
+              </span>
+            )}
           </div>
           {/* Server front-panel illustration */}
           <div className="absolute inset-x-0 bottom-0 h-1.5 bg-gradient-to-r from-transparent via-primary/20 to-transparent" />
@@ -113,7 +115,9 @@ function ServerCard({ server, index }: { server: CatalogServer; index: number })
             <span className={`text-[10px] font-bold uppercase tracking-widest ${genColor}`}>
               {server.generation}
             </span>
-            <span className="text-[9px] text-muted-foreground">· {server.generationYear}</span>
+            {server.generationYear && (
+              <span className="text-[9px] text-muted-foreground">· {server.generationYear}</span>
+            )}
           </div>
 
           {/* Model name */}
@@ -139,18 +143,24 @@ function ServerCard({ server, index }: { server: CatalogServer; index: number })
 
           {/* Key specs chips */}
           <div className="mt-3 flex flex-wrap gap-1.5">
-            <span className="inline-flex items-center gap-1 rounded-md bg-muted/60 px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
-              <Cpu className="size-2.5" />
-              {server.sockets}× socket
-            </span>
-            <span className="inline-flex items-center gap-1 rounded-md bg-muted/60 px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
-              <MemoryStick className="size-2.5" />
-              {server.ram.split(" ")[0]}
-            </span>
-            <span className="inline-flex items-center gap-1 rounded-md bg-muted/60 px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
-              <HardDrive className="size-2.5" />
-              {server.dimmSlots}× DIMM
-            </span>
+            {server.sockets !== null && (
+              <span className="inline-flex items-center gap-1 rounded-md bg-muted/60 px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
+                <Cpu className="size-2.5" />
+                {server.sockets}× socket
+              </span>
+            )}
+            {server.ram && (
+              <span className="inline-flex items-center gap-1 rounded-md bg-muted/60 px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
+                <MemoryStick className="size-2.5" />
+                {server.ram.split(" ")[0]}
+              </span>
+            )}
+            {server.dimmSlots !== null && (
+              <span className="inline-flex items-center gap-1 rounded-md bg-muted/60 px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
+                <HardDrive className="size-2.5" />
+                {server.dimmSlots}× DIMM
+              </span>
+            )}
           </div>
 
           {/* CTA */}

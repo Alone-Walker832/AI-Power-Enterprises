@@ -2,6 +2,7 @@ import "server-only";
 import type { SupabaseClient, User } from "@supabase/supabase-js";
 import { headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
+import { cache } from "react";
 import { createSessionClient } from "@/lib/supabase/server";
 import { ADMIN_GATE_HEADER, ADMIN_SESSION_SECONDS, adminPath } from "./config";
 
@@ -30,8 +31,11 @@ export const adminHref = (path: string, step: AdminStep | "recovery") =>
 export const verifiedTotp = (user: User) =>
   user.factors?.find((factor) => factor.factor_type === "totp" && factor.status === "verified");
 
-/** How far this session has got. Only "console" may see admin data (the database agrees). */
-export async function adminState(): Promise<AdminState> {
+/**
+ * How far this session has got. Only "console" may see admin data (the database agrees).
+ * Cached for one render, so a layout and its page ask Supabase once.
+ */
+export const adminState = cache(async (): Promise<AdminState> => {
   const supabase = await createSessionClient();
   const signedOut = { step: "login", supabase, user: null } as const;
   if (!supabase) return signedOut;
@@ -63,7 +67,7 @@ export async function adminState(): Promise<AdminState> {
   return claims?.aal === "aal2" && fresh
     ? { step: "console", supabase, user }
     : { step: "verify", supabase, user };
-}
+});
 
 /** Sends the visitor to the step their session is at, unless they are already on it. */
 export async function requireAdminStep<S extends AdminStep>(step: S) {

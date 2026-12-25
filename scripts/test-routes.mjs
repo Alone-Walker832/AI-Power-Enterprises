@@ -83,6 +83,48 @@ await withSite(SECRET, async (get) => {
     `status ${console_.status}`,
   );
 
+  // Every dashboard page stands behind the same check, whatever the address.
+  const sections = [
+    "products",
+    "servers",
+    "services",
+    "categories",
+    "orders",
+    "customers",
+    "tickets",
+    "sla",
+    "inventory",
+    "enquiries",
+    "content",
+    "blog",
+    "partners",
+    "clients",
+    "faqs",
+    "sections",
+    "settings",
+    "licenses/new",
+    "servers/new",
+    "orders/00000000-0000-0000-0000-000000000000",
+  ];
+  for (const section of sections) {
+    const page = await get(`/${SECRET}/console/${section}`);
+    check(
+      `console/${section} needs sign-in`,
+      page.status === 307 && page.headers.get("location") === `/${SECRET}`,
+      `status ${page.status} ${page.headers.get("location")}`,
+    );
+    const direct = await get(`/admin/console/${section}`);
+    check(`/admin/console/${section} is 404`, direct.status === 404, `status ${direct.status}`);
+  }
+
+  const blocked = await get("/auth/blocked");
+  check(
+    "the blocked page signs nobody else out",
+    (blocked.headers.get("location") ?? "").endsWith("/dashboard") &&
+      !blocked.headers.get("set-cookie"),
+    `status ${blocked.status} ${blocked.headers.get("location")}`,
+  );
+
   const dashboard = await get("/dashboard/profile");
   check(
     "the dashboard needs sign-in",

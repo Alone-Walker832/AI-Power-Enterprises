@@ -62,6 +62,12 @@ export async function login(_: FormState, data: FormData): Promise<FormState> {
           : UNAVAILABLE;
     return { status: "error", message, values };
   }
+  // The ban in Supabase Auth normally stops this earlier. This covers an account blocked only here.
+  const signedIn = await createSessionClient();
+  if ((await signedIn?.rpc("my_account_blocked"))?.data === true) {
+    await signedIn?.auth.signOut({ scope: "local" });
+    return { status: "error", message: "Invalid email or password.", values };
+  }
   redirect(safeNextPath(formText(data, "next")));
 }
 
@@ -162,6 +168,10 @@ export async function resetPassword(_: FormState, data: FormData): Promise<FormS
   const { data: current } = (await supabase?.auth.getUser()) ?? { data: { user: null } };
   if (!supabase || !current.user || !cookieStore.has(RECOVERY_COOKIE)) {
     return { status: "error", message: "This reset link has expired. Please request a new one." };
+  }
+
+  if ((await supabase.rpc("my_account_blocked")).data === true) {
+    return { status: "error", message: "This account is suspended. Please contact us." };
   }
 
   const factor = verifiedTotp(current.user);

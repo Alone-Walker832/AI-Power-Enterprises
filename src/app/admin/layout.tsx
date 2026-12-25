@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
-import { AuthShell } from "@/components/auth/auth-shell";
 
 // Reached only through ADMIN_PATH (see src/proxy.ts). Nothing here is indexed or linked.
 export const metadata: Metadata = {
@@ -14,5 +13,5 @@ export const metadata: Metadata = {
 export const dynamic = "force-dynamic";
 
 export default function Layout({ children }: { children: ReactNode }) {
-  return <AuthShell>{children}</AuthShell>;
+  return children;
 }

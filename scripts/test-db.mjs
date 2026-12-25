@@ -12,6 +12,7 @@ import { fileURLToPath } from "node:url";
 import { PGlite } from "@electric-sql/pglite";
 import { pg_trgm } from "@electric-sql/pglite/contrib/pg_trgm";
 import { pgcrypto } from "@electric-sql/pglite/contrib/pgcrypto";
+import { NEXT_ORDER_STATUSES, ORDER_STATUSES } from "../src/lib/admin/order-status.ts";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const master = fs.readFileSync(path.join(ROOT, "supabase", "master.sql"), "utf8");
@@ -26,7 +27,9 @@ const SUPABASE_STUB = `
   create table auth.users (
     id uuid primary key default gen_random_uuid(),
     email text,
-    raw_user_meta_data jsonb not null default '{}'
+    raw_user_meta_data jsonb not null default '{}',
+    email_confirmed_at timestamptz,
+    last_sign_in_at timestamptz
   );
   create function auth.jwt() returns jsonb language sql stable as
     $$ select coalesce(nullif(current_setting('request.jwt.claims', true), ''), '{}')::jsonb $$;
@@ -561,6 +564,373 @@ check(
   (await sql("select count(*)::int as n from public.faqs"))[0].n === 1,
 );
 check("orders survive a re-run", (await sql("select * from public.orders")).length === 1);
+
+// ═════════════════════════════════════════════════════════════════════
+// 0011: admin dashboard
+// ═════════════════════════════════════════════════════════════════════
+const one = async (query) => (await sql(query))[0];
+const scalar = async (query) => Object.values(await one(query))[0];
+
+// ── the screens and the database agree on the order flow ─────────────
+const disagreements = [];
+for (const from of ORDER_STATUSES) {
+  for (const to of ORDER_STATUSES) {
+    if (from === to) continue;
+    await db.exec("begin");
+    let accepted = true;
+    try {
+      const { id } = await one(`insert into public.orders
+        (user_id, status, contact_name, contact_email, contact_phone)
+        values ('${USERS.bob}', '${from}', 'Bob', 'bob@example.com', '03001234567') returning id`);
+      await db.query(`update public.orders set status = '${to}' where id = '${id}'`);
+    } catch {
+      accepted = false;
+    }
+    await db.exec("rollback");
+    if (accepted !== NEXT_ORDER_STATUSES[from].includes(to)) disagreements.push(`${from}>${to}`);
+  }
+}
+check(
+  "order flow matches the trigger for all 56 changes",
+  disagreements.length === 0,
+  `${disagreements}`,
+);
+
+// ── every admin table, for every kind of caller ──────────────────────
+// Each entry: a statement only an administrator may run.
+const bobId = USERS.bob;
+const orderId = order.id;
+const adminWrites = {
+  categories: "insert into public.categories (kind, slug, name) values ('product', 'w-cat', 'W')",
+  products: "insert into public.products (slug, name) values ('w-prod', 'W')",
+  product_images: `insert into public.product_images (product_id, path)
+    select id, 'w.webp' from public.products limit 1`,
+  services: "insert into public.services (slug, title) values ('w-serv', 'W')",
+  servers: "insert into public.servers (slug, brand, model) values ('w-srv', 'dell', 'W')",
+  server_images: `insert into public.server_images (server_id, path)
+    values ('${serverId}', 'w.webp')`,
+  stock_movements: `insert into public.stock_movements (server_id, delta, reason)
+    values ('${serverId}', 1, 'purchase')`,
+  pages: "insert into public.pages (slug, title) values ('/w', 'W')",
+  page_sections: `insert into public.page_sections (page_id, key)
+    select id, 'w' from public.pages limit 1`,
+  blog_posts: "insert into public.blog_posts (slug, title) values ('w-post', 'W')",
+  partners: "insert into public.partners (name) values ('W')",
+  clients: "insert into public.clients (name, category) values ('W', 'public')",
+  faqs: "insert into public.faqs (question, answer) values ('W?', 'W')",
+  site_settings: `insert into public.site_settings (key, value) values ('w', '"w"')`,
+  coupons: `insert into public.coupons (code, discount_type, discount_value)
+    values ('WELCOME', 'fixed', 1)`,
+  invoices: `insert into public.invoices (order_id, user_id, amount)
+    values ('${orderId}', '${USERS.alice}', 1)`,
+  licenses: `insert into public.licenses (user_id, product_name) values ('${bobId}', 'W')`,
+  order_internal_notes: `insert into public.order_internal_notes (order_id, body)
+    values ('${orderId}', 'W')`,
+  order_payment_records: `insert into public.order_payment_records (order_id, method, reference)
+    values ('${orderId}', 'jazzcash', 'W-1')`,
+  notifications: `insert into public.notifications (user_id, type, title)
+    values ('${bobId}', 'w', 'W')`,
+};
+await db.exec(`insert into public.products (slug, name) values ('fixture', 'Fixture');
+  insert into public.pages (slug, title) values ('/', 'Home')`);
+const carol = "00000000-0000-4000-8000-00000000000c";
+await db.query("insert into auth.users (id, email) values ($1, 'carol@example.com')", [carol]);
+USERS.carol = carol;
+for (const [table, statement] of Object.entries(adminWrites)) {
+  await refused(`visitor cannot write ${table}`, visitor, statement);
+  await refused(`customer cannot write ${table}`, as("carol"), statement);
+  await refused(`admin without 2FA cannot write ${table}`, half, statement);
+  await allowed(`admin with 2FA can write ${table}`, admin, statement);
+}
+// Updating and deleting: nothing may change for anyone but the 2FA admin.
+for (const table of Object.keys(adminWrites)) {
+  if (
+    ["stock_movements", "order_internal_notes", "order_payment_records", "site_settings"].includes(
+      table,
+    )
+  )
+    continue;
+  const touch =
+    table === "product_images" || table === "server_images"
+      ? "alt = 'x'"
+      : table === "notifications"
+        ? "read_at = now()"
+        : table === "invoices"
+          ? "currency = 'USD'"
+          : table === "licenses"
+            ? "vendor = 'x'"
+            : table === "coupons"
+              ? "active = false"
+              : "created_at = now()";
+  for (const [who, actor] of [
+    ["customer", as("carol")],
+    ["admin without 2FA", half],
+  ]) {
+    await refused(`${who} cannot update ${table}`, actor, `update public.${table} set ${touch}`);
+    await refused(`${who} cannot delete from ${table}`, actor, `delete from public.${table}`);
+  }
+}
+await refused(
+  "admin cannot edit a payment record",
+  admin,
+  "update public.order_payment_records set verified = true",
+);
+await refused(
+  "admin cannot delete a payment record",
+  admin,
+  "delete from public.order_payment_records",
+);
+await refused(
+  "a payment record needs a reference or a note",
+  admin,
+  `insert into public.order_payment_records (order_id, method) values ('${orderId}', 'jazzcash')`,
+);
+await refused(
+  "customer cannot read payment records",
+  alice,
+  "select * from public.order_payment_records",
+);
+
+// ── the admin functions ──────────────────────────────────────────────
+const fixtureId = await scalar("select id from public.products where slug = 'fixture'");
+const adminCalls = [
+  "select * from public.admin_list_customers()",
+  `select * from public.admin_contacts(array['${USERS.alice}']::uuid[])`,
+  "select public.admin_dashboard_stats()",
+  `select public.admin_set_stock('product', '${fixtureId}', 9)`,
+  `select public.admin_reorder_images('server', '${serverId}', array[]::uuid[])`,
+  `select public.admin_set_customer_blocked('${USERS.bob}', true)`,
+];
+for (const statement of adminCalls) {
+  const name = statement.match(/public\.(\w+)/)[1];
+  for (const [who, actor] of [
+    ["visitor", visitor],
+    ["customer", as("carol")],
+    ["admin without 2FA", half],
+  ]) {
+    const result = await run(actor, statement);
+    check(
+      `${who} cannot call ${name}`,
+      /not allowed|permission denied/.test(result.error ?? ""),
+      result.error ?? "accepted",
+    );
+  }
+}
+const listed = await run(admin, "select * from public.admin_list_customers()");
+check(
+  "customer list leaves administrators out",
+  listed.rows.length === 3 && !listed.rows.some((row) => row.email === "admin@example.com"),
+  listed.error ?? `${listed.rows.length}`,
+);
+check(
+  "customer search finds by email",
+  (await run(admin, "select * from public.admin_list_customers('ALICE@')")).rows.length === 1,
+);
+check(
+  "customer search treats % as text",
+  (await run(admin, "select * from public.admin_list_customers('%')")).rows.length === 0,
+);
+const stats = (await run(admin, "select public.admin_dashboard_stats() as s")).rows[0]?.s;
+check(
+  "dashboard figures come back",
+  stats?.orders_total === 1 && Number(stats.agreed_total) === 250000,
+  JSON.stringify(stats),
+);
+
+// ── stock through the ledger ─────────────────────────────────────────
+const stockOf = () => scalar(`select stock from public.products where id = '${fixtureId}'`);
+const movements = () =>
+  scalar(`select count(*)::int from public.stock_movements where product_id = '${fixtureId}'`);
+const setStock = (value) =>
+  allowed(
+    `set stock to ${value}`,
+    admin,
+    `select public.admin_set_stock('product', '${fixtureId}', ${value}, 'count')`,
+  );
+await setStock("null");
+await setStock(0);
+check(
+  "first count of zero is stored without a movement",
+  (await stockOf()) === 0 && (await movements()) === 0,
+);
+await setStock(7);
+check("setting a count adds one movement", (await stockOf()) === 7 && (await movements()) === 1);
+await setStock(7);
+check("the same count adds nothing", (await movements()) === 1);
+await setStock(2);
+check(
+  "lowering adds a negative movement",
+  (await stockOf()) === 2 &&
+    (await scalar(
+      `select sum(delta)::int from public.stock_movements where product_id = '${fixtureId}'`,
+    )) === 2,
+);
+await setStock("null");
+check("clearing means not counted", (await stockOf()) === null);
+await refused(
+  "stock cannot be set below zero",
+  admin,
+  `select public.admin_set_stock('product', '${fixtureId}', -1)`,
+);
+
+// ── categories ───────────────────────────────────────────────────────
+await db.exec(`insert into public.categories (kind, slug, name) values
+  ('server', 'rack', 'Rack'), ('server', 'tower', 'Tower'), ('blog', 'news', 'News')`);
+const cat = (slug) => `(select id from public.categories where slug = '${slug}')`;
+await allowed(
+  "admin files a server under a server category",
+  admin,
+  `update public.servers set category_id = ${cat("rack")} where id = '${serverId}'`,
+);
+await refused(
+  "a server cannot take a blog category",
+  admin,
+  `update public.servers set category_id = ${cat("news")} where id = '${serverId}'`,
+);
+await refused(
+  "a category with items cannot be deleted",
+  admin,
+  "delete from public.categories where slug = 'rack'",
+);
+await refused(
+  "nor change its type",
+  admin,
+  "update public.categories set kind = 'blog' where slug = 'rack'",
+);
+await refused(
+  "a parent must be the same type",
+  admin,
+  `update public.categories set parent_id = ${cat("news")} where slug = 'tower'`,
+);
+await allowed(
+  "a child category",
+  admin,
+  `update public.categories set parent_id = ${cat("rack")} where slug = 'tower'`,
+);
+await refused(
+  "categories cannot form a loop",
+  admin,
+  `update public.categories set parent_id = ${cat("tower")} where slug = 'rack'`,
+);
+await refused(
+  "a category cannot be its own parent",
+  admin,
+  "update public.categories set parent_id = id where slug = 'tower'",
+);
+await allowed(
+  "an empty category can be deleted",
+  admin,
+  "delete from public.categories where slug = 'news'",
+);
+
+// ── photo order ──────────────────────────────────────────────────────
+await db.exec(`delete from public.server_images;
+  insert into public.server_images (server_id, path, sort_order) values
+  ('${serverId}', 'a', 0), ('${serverId}', 'b', 1)`);
+const ids = async () =>
+  (await sql(`select id from public.server_images order by sort_order`)).map((row) => row.id);
+const [first, second] = await ids();
+await allowed(
+  "admin reorders photos",
+  admin,
+  `select public.admin_reorder_images('server', '${serverId}', array['${second}','${first}']::uuid[])`,
+);
+check("the new order is saved", `${await ids()}` === `${[second, first]}`);
+await refused(
+  "an incomplete order is refused",
+  admin,
+  `select public.admin_reorder_images('server', '${serverId}', array['${first}']::uuid[])`,
+);
+await refused(
+  "a repeated photo is refused",
+  admin,
+  `select public.admin_reorder_images('server', '${serverId}', array['${first}','${first}']::uuid[])`,
+);
+
+// ── blocked customer ─────────────────────────────────────────────────
+await db.exec(`insert into public.carts (user_id) values ('${USERS.alice}');
+  insert into public.licenses (user_id, product_name) values ('${USERS.alice}', 'Fixture')`);
+const owned = [
+  "profiles",
+  "user_roles",
+  "addresses",
+  "carts",
+  "orders",
+  "order_items",
+  "order_status_history",
+  "licenses",
+  "support_tickets",
+  "notifications",
+];
+for (const table of owned) {
+  check(`before blocking, the customer reads ${table}`, (await count(alice, table)) > 0);
+}
+await refused(
+  "customer cannot block themselves or others",
+  alice,
+  "update public.profiles set blocked = true",
+);
+await refused(
+  "admin cannot be blocked",
+  admin,
+  `update public.profiles set blocked = true where id = '${USERS.admin}'`,
+);
+await refused(
+  "admin cannot block their own account",
+  admin,
+  `select public.admin_set_customer_blocked('${USERS.admin}', true)`,
+);
+await allowed(
+  "admin blocks a customer",
+  admin,
+  `select public.admin_set_customer_blocked('${USERS.alice}', true, 'chargeback')`,
+);
+check("the block is logged", (await logged("customer.blocked")) === 1);
+check(
+  "the website can tell they are blocked",
+  (await run(alice, "select public.my_account_blocked() as b")).rows[0]?.b === true,
+);
+check(
+  "another customer is not affected",
+  (await run(bob, "select public.my_account_blocked() as b")).rows[0]?.b === false,
+);
+for (const table of owned) {
+  check(`a blocked customer reads nothing from ${table}`, (await count(alice, table)) === 0);
+}
+for (const [name, statement] of Object.entries({
+  "update their profile": "update public.profiles set full_name = 'x'",
+  "unblock themselves": "update public.profiles set blocked = false",
+  "add an address": `insert into public.addresses (full_name, phone, line1, city) values ('A B', '03001234567', 'Street', 'Karachi')`,
+  "place an order": `insert into public.orders (contact_name, contact_email, contact_phone) values ('Alice', 'a@example.com', '03001234567')`,
+  "open a ticket": `insert into public.support_tickets (subject, description) values ('Again', 'Something is broken again.')`,
+  "add to cart": `insert into public.cart_items (cart_id, server_id) select id, '${serverId}' from public.carts`,
+  "save a wishlist item": `insert into public.wishlist_items (server_id) values ('${serverId}')`,
+  "send a signed-in enquiry": enquiry("blocked@example.com"),
+})) {
+  await refused(`a blocked customer cannot ${name}`, alice, statement);
+}
+await refused(
+  "a blocked account cannot be made an admin",
+  server,
+  `update public.user_roles set role = 'admin' where user_id = '${USERS.alice}'`,
+);
+await allowed(
+  "admin still sees the blocked customer's orders",
+  admin,
+  "select * from public.orders",
+);
+check(
+  "admin still counts them",
+  (await count(admin, "orders", `user_id = '${USERS.alice}'`)) === 1,
+);
+await allowed(
+  "admin unblocks",
+  admin,
+  `select public.admin_set_customer_blocked('${USERS.alice}', false)`,
+);
+check("unblocked, they read their orders again", (await count(alice, "orders")) === 1);
+await db.exec(master);
+check("master.sql runs a third time with dashboard data present", true);
 
 console.log(`${passed} checks passed, ${failures.length} failed`);
 if (failures.length) {

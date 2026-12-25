@@ -18,8 +18,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
   return pageMetadata({
     path: `/servers/${server.slug}`,
-    title: `${server.model} in Pakistan | AI Power Enterprises`,
-    description: `${server.model} — ${server.description} Available in Pakistan with deployment, firmware management and 24/7 SLA support.`,
+    title: server.seoTitle ?? `${server.model} in Pakistan | AI Power Enterprises`,
+    description:
+      server.seoDescription ??
+      `${server.model}${server.description ? ` — ${server.description}` : "."} Available in Pakistan with deployment, firmware management and 24/7 SLA support.`,
     imageAlt: `${server.model} — AI Power Enterprises`,
   });
 }
