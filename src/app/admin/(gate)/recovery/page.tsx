@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { LifeBuoy } from "lucide-react";
 import { redirect } from "next/navigation";
 import { RecoveryForm } from "@/components/admin/admin-forms";
 import { AuthCard } from "@/components/auth/auth-card";
@@ -13,7 +12,6 @@ export default async function Page() {
 
   return (
     <AuthCard
-      icon={LifeBuoy}
       title="Lost your authenticator?"
       subtitle="Enter one of your recovery codes. You will then set up a new authenticator."
       footer={

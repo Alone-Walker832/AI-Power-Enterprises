@@ -14,6 +14,7 @@ import {
   websiteSchema,
 } from "@/data/companyData";
 import { isAuthConfigured } from "@/lib/auth/config";
+import { getContact, getPosts, getProducts } from "@/lib/public-data";
 
 // One site-wide graph: Organization, WebSite and LocalBusiness, each declared once.
 const SITE_GRAPH = {
@@ -35,18 +36,29 @@ const SITE_GRAPH = {
 };
 
 /** Header, footer and floating buttons of the public website. */
-export function SiteShell({ children }: { children: ReactNode }) {
+export async function SiteShell({ children }: { children: ReactNode }) {
+  const contact = await getContact();
+  // The header order is fixed, so new pages are linked from the footer, once they have content.
+  const [products, posts] = await Promise.all([
+    getProducts().catch(() => []),
+    getPosts().catch(() => []),
+  ]);
+  const extraLinks = [
+    ...(products.length ? [{ label: "Products", to: "/products" }] : []),
+    ...(posts.length ? [{ label: "Blog", to: "/blog" }] : []),
+  ];
+
   return (
     <>
       <JsonLd data={[SITE_GRAPH]} />
       <div className="relative flex min-h-screen flex-col">
-        <TopHeader />
-        <Navbar showAccount={isAuthConfigured()} />
+        <TopHeader contact={contact} />
+        <Navbar showAccount={isAuthConfigured()} contact={contact} />
         <main id="main-content" className="relative flex-1">
           {children}
         </main>
-        <Footer />
-        <ClientShell />
+        <Footer contact={contact} extraLinks={extraLinks} />
+        <ClientShell whatsappHref={contact.whatsappHref} />
       </div>
     </>
   );

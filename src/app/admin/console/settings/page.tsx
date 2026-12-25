@@ -8,10 +8,17 @@ import {
   importBuiltInServers,
   saveCatalogSource,
   saveContactSettings,
+  saveContentSources,
 } from "@/lib/admin/actions/settings";
 import { unwrap } from "@/lib/admin/errors";
 import { requireAdmin } from "@/lib/admin/guard";
-import { CONTACT_SETTINGS, SERVER_SOURCE_KEY, SERVER_SOURCES } from "@/lib/settings";
+import {
+  CONTACT_SETTINGS,
+  HOME_SOURCE_KEY,
+  SERVER_SOURCE_KEY,
+  SERVER_SOURCES,
+  SERVICES_SOURCE_KEY,
+} from "@/lib/settings";
 import { createServiceClient } from "@/lib/supabase/service";
 
 /** Unused recovery codes. The table is readable only with the server key. */
@@ -109,13 +116,50 @@ export default async function Page() {
         </ActionForm>
       </Panel>
 
-      <Panel
-        title="Contact details"
-        action={<Badge tone="warn">Used by the website in Phase 5</Badge>}
-      >
+      <Panel title="Home and services pages" action={<Badge tone="good">Takes effect now</Badge>}>
         <p className="mb-3 text-sm text-muted-foreground">
-          These are saved now. The public pages keep their current built-in details until Phase 5
-          connects them. Empty a field to go back to the built-in value.
+          Both keep their built-in content until you switch them. Products and blog posts appear as
+          soon as you publish them.
+        </p>
+        <ActionForm action={saveContentSources} className="space-y-4">
+          <div className="grid gap-4 sm:grid-cols-2">
+            {[
+              {
+                name: "services",
+                label: "Services page",
+                key: SERVICES_SOURCE_KEY,
+                database: "Published dashboard services",
+              },
+              {
+                name: "home",
+                label: "Home page",
+                key: HOME_SOURCE_KEY,
+                database: "Built-in page plus dashboard sections",
+              },
+            ].map((page) => (
+              <label key={page.name} className="block text-sm font-medium">
+                {page.label}
+                <select
+                  key={String(settings.get(page.key))}
+                  name={page.name}
+                  defaultValue={String(settings.get(page.key) ?? "builtin")}
+                  className={inputClass}
+                >
+                  <option value="builtin">Built-in content</option>
+                  <option value="database">{page.database}</option>
+                </select>
+              </label>
+            ))}
+          </div>
+          <SubmitButton>Save</SubmitButton>
+        </ActionForm>
+      </Panel>
+
+      <Panel title="Contact details">
+        <p className="mb-3 text-sm text-muted-foreground">
+          Shown in the header, footer, contact page and home page. The buttons inside the service
+          pages and the chat assistant still use the built-in details. Empty a field to go back to
+          the built-in value.
         </p>
         <ActionForm action={saveContactSettings} className="space-y-4">
           <div className="grid gap-4 sm:grid-cols-2">

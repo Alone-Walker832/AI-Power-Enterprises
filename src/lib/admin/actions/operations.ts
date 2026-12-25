@@ -6,7 +6,7 @@ import { dbMessage, unwrap } from "../errors";
 import { done, failed, type ActionResult } from "../result";
 import { isOrderStatus, isPaymentMethod, NEXT_ORDER_STATUSES } from "../order-status.ts";
 import { isUuid } from "../text.ts";
-import { refreshCatalog } from "../revalidate";
+import { refreshCatalog, refreshContent } from "../revalidate";
 import { createServiceClient } from "@/lib/supabase/service";
 import { formText } from "@/lib/auth/schemas";
 
@@ -260,6 +260,7 @@ export async function adjustStock(
       if (error) return failed(dbMessage(error));
     }
     if (type === "server") refreshCatalog();
+    else refreshContent();
     return done("Stock updated.");
   });
 }

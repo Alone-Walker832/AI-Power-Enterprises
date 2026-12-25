@@ -177,7 +177,7 @@ export const RESOURCES: Record<ResourceKey, Resource> = {
     gallery: { table: "product_images", parent: "product_id" },
     bucket: "product-images",
     stock: "product",
-    publicPaths: () => ["/"],
+    publicPaths: () => ["/", "/products"],
     sections: [
       {
         title: "Product",
@@ -374,7 +374,8 @@ export const RESOURCES: Record<ResourceKey, Resource> = {
     table: "services",
     singular: "Service",
     plural: "Services",
-    description: "Services you offer. The website starts reading these in Phase 5.",
+    description:
+      "Services you offer. To show them on the website, switch the services page on in Settings.",
     select: "id, title, slug, featured, status, updated_at",
     columns: [
       { key: "title", label: "Title", kind: "title" },
@@ -406,6 +407,14 @@ export const RESOURCES: Record<ResourceKey, Resource> = {
             source: "categories:service",
           },
           { name: "href", label: "Page link", kind: "path", placeholder: "/datacenter" },
+          {
+            name: "duration",
+            label: "Usual duration",
+            kind: "text",
+            max: 80,
+            placeholder: "2-3 days",
+            help: "Optional. Leave empty if it depends on the job.",
+          },
           {
             name: "icon",
             label: "Icon name",
@@ -521,7 +530,7 @@ export const RESOURCES: Record<ResourceKey, Resource> = {
     titleColumn: "title",
     cover: { column: "cover_path", altColumn: "cover_alt", label: "Cover image" },
     bucket: "blog-images",
-    publicPaths: () => ["/"],
+    publicPaths: () => ["/", "/blog"],
     sections: [
       {
         title: "Post",
@@ -563,7 +572,7 @@ export const RESOURCES: Record<ResourceKey, Resource> = {
     table: "partners",
     singular: "Partner",
     plural: "Partners",
-    description: "Technology partners. The website starts reading these in Phase 5.",
+    description: "Technology partners. Saved here; the website still shows its built-in list.",
     select: "id, name, focus, badge, sort_order, status, updated_at",
     columns: [
       { key: "name", label: "Name", kind: "title" },
@@ -705,7 +714,7 @@ export const RESOURCES: Record<ResourceKey, Resource> = {
     table: "page_sections",
     singular: "Homepage section",
     plural: "Homepage sections",
-    description: "Editable blocks of the home page. The website starts reading these in Phase 5.",
+    description: "Text blocks for the home page. Saved here; the website does not show them yet.",
     select: "id, key, heading, sort_order, status, updated_at, pages!inner(slug)",
     columns: [
       { key: "key", label: "Key", kind: "title" },

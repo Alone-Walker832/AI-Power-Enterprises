@@ -31,7 +31,7 @@ import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetClose, SheetTrigger } from "@/components/ui/sheet";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { cn } from "@/lib/utils";
-import { company, telLink } from "@/data/companyData";
+import type { Contact } from "@/lib/public-map";
 import logo from "@/assets/logo.png";
 
 // ─── Service Mega-Menu Data ────────────────────────────────────
@@ -148,7 +148,7 @@ function Hamburger({ open }: { open: boolean }) {
 }
 
 // ─── Services Mega-Dropdown (3-Column + CTA Panel) ──────────────
-function ServicesDropdown({ pathname }: { pathname: string }) {
+function ServicesDropdown({ pathname, contact }: { pathname: string; contact: Contact }) {
   const [isOpen, setIsOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -334,11 +334,11 @@ function ServicesDropdown({ pathname }: { pathname: string }) {
                   </Link>
                 </Button>
                 <a
-                  href={telLink()}
+                  href={contact.telHref}
                   className="flex items-center justify-center gap-1.5 text-[11px] font-medium text-primary-foreground/80 hover:text-primary-foreground transition-colors"
                 >
                   <Phone className="size-3" />
-                  {company.phone}
+                  {contact.phone}
                 </a>
               </div>
             </div>
@@ -365,7 +365,13 @@ function ServicesDropdown({ pathname }: { pathname: string }) {
 }
 
 // ─── Main Navbar ────────────────────────────────────────────────
-export function Navbar({ showAccount = false }: { showAccount?: boolean }) {
+export function Navbar({
+  showAccount = false,
+  contact,
+}: {
+  showAccount?: boolean;
+  contact: Contact;
+}) {
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const currentPath = usePathname();
@@ -447,7 +453,7 @@ export function Navbar({ showAccount = false }: { showAccount?: boolean }) {
             </Link>
           </li>
           <li>
-            <ServicesDropdown pathname={pathname} />
+            <ServicesDropdown pathname={pathname} contact={contact} />
           </li>
           {navItems.map((link) => (
             <li key={link.label}>

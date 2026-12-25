@@ -1,3 +1,9 @@
+import {
+  ContactPreview,
+  FeaturedProducts,
+  LatestPosts,
+  type HomeDatabase,
+} from "@/components/home/database-sections";
 import Link from "next/link";
 import Image from "next/image";
 import hpePartnership from "@/assets/partners/hpe-partnership.jpeg";
@@ -146,7 +152,17 @@ const partnerBadges = [
   { name: "Fujitsu", logo: fujitsuLogo },
 ];
 
-export default function HomePage() {
+export default function HomePage({ database }: { database: HomeDatabase | null }) {
+  // Until the owner switches the home page on, everything below is the built-in content.
+  const cards = database?.services.length
+    ? database.services.map((service) => ({
+        icon: Settings,
+        title: service.title,
+        desc: service.summary,
+        link: service.link,
+      }))
+    : serviceCards;
+
   return (
     <>
       {/* ─── 1. HERO ─── */}
@@ -515,7 +531,7 @@ export default function HomePage() {
         </div>
 
         <div className="mt-10 grid grid-cols-2 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          {serviceCards.map((service, index) => (
+          {cards.map((service, index) => (
             <article
               key={service.title}
               className="group relative overflow-hidden rounded-xl border border-border/70 bg-card p-4 text-center transition-all duration-300 hover:border-primary/40 hover:shadow-xl hover:shadow-primary/5 hover:-translate-y-1.5 hover:bg-card/80"
@@ -550,6 +566,8 @@ export default function HomePage() {
           </Button>
         </div>
       </section>
+
+      {database && <FeaturedProducts products={database.products} />}
 
       {/* ─── 5. CLIENT SECTORS ─── */}
       <section
@@ -801,6 +819,9 @@ export default function HomePage() {
           </div>
         </div>
       </section>
+
+      {database && <LatestPosts posts={database.posts} />}
+      {database && <ContactPreview contact={database.contact} />}
 
       {/* ─── 11. CTA ─── */}
       <section className="mx-auto max-w-7xl px-4 pb-16 sm:px-6 lg:px-8 lg:pb-20">

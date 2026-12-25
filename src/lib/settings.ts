@@ -29,6 +29,15 @@ export const SERVER_SOURCES: { value: ServerSource; label: string; help: string 
 export const isServerSource = (value: unknown): value is ServerSource =>
   value === "builtin" || value === "merged" || value === "database";
 
+/** Pages that keep their built-in content until the owner switches them to the database. */
+export const SERVICES_SOURCE_KEY = "content.services_source";
+export const HOME_SOURCE_KEY = "content.home_source";
+
+export type ContentSource = "builtin" | "database";
+
+export const isContentSource = (value: unknown): value is ContentSource =>
+  value === "builtin" || value === "database";
+
 export interface ContactSetting {
   key: string;
   label: string;
@@ -36,7 +45,7 @@ export interface ContactSetting {
   max: number;
 }
 
-/** Stored now; the public pages start reading them in Phase 5. */
+/** Shown in the header, footer, contact page and home page. */
 export const CONTACT_SETTINGS: ContactSetting[] = [
   { key: "company.phone", label: "Phone", fallback: company.phone, max: 40 },
   { key: "company.whatsapp", label: "WhatsApp", fallback: company.whatsapp, max: 40 },

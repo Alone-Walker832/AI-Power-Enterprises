@@ -1,7 +1,9 @@
 "use client";
 
+import { Lock, Mail, UserRound } from "lucide-react";
 import Link from "next/link";
-import { useActionState } from "react";
+import { useActionState, useEffect } from "react";
+import { toast } from "sonner";
 import {
   confirmEmailLink,
   forgotPassword,
@@ -10,17 +12,24 @@ import {
   resetPassword,
   signup,
 } from "@/app/(auth)/actions";
-import { IDLE } from "@/lib/auth/schemas";
+import { IDLE, type FormState } from "@/lib/auth/schemas";
 import { CodeField, Field, FormAlert, PasswordField, SubmitButton } from "./form-parts";
 
 const LINK = "font-semibold text-primary hover:underline";
 
-function GoogleButton() {
+/** A failed attempt is announced as well as written next to the button. */
+function useErrorToast(state: FormState) {
+  useEffect(() => {
+    if (state.status === "error" && state.message) toast.error(state.message);
+  }, [state]);
+}
+
+function GoogleButton({ next }: { next: string }) {
   return (
     <>
       <a
-        href="/auth/google"
-        className="flex h-11 w-full items-center justify-center gap-2.5 rounded-xl border border-input bg-background text-sm font-semibold transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none"
+        href={`/auth/google?next=${encodeURIComponent(next)}`}
+        className="flex h-12 w-full items-center justify-center gap-2.5 rounded-xl border border-input bg-background text-sm font-semibold transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none"
       >
         <svg viewBox="0 0 24 24" className="size-4" aria-hidden="true">
           <path
@@ -59,15 +68,17 @@ export function LoginForm({
 }) {
   const [state, action] = useActionState(login, IDLE);
   const [resent, resend] = useActionState(resendConfirmation, IDLE);
+  useErrorToast(state);
 
   return (
     <div className="space-y-4">
-      {google && <GoogleButton />}
+      {google && <GoogleButton next={next} />}
       <FormAlert status="error" message={state.status === "idle" ? notice : undefined} />
       <form action={action} className="space-y-4" noValidate>
         <input type="hidden" name="next" value={next} />
         <Field
           label="Email"
+          icon={Mail}
           name="email"
           type="email"
           autoComplete="email"
@@ -77,6 +88,7 @@ export function LoginForm({
         />
         <PasswordField
           label="Password"
+          icon={Lock}
           name="password"
           autoComplete="current-password"
           required
@@ -101,16 +113,19 @@ export function LoginForm({
   );
 }
 
-export function SignupForm({ google }: { google: boolean }) {
+export function SignupForm({ google, next }: { google: boolean; next: string }) {
   const [state, action] = useActionState(signup, IDLE);
+  useErrorToast(state);
   if (state.status === "success") return <FormAlert status="success" message={state.message} />;
 
   return (
     <div className="space-y-4">
-      {google && <GoogleButton />}
+      {google && <GoogleButton next={next} />}
       <form action={action} className="space-y-4" noValidate>
+        <input type="hidden" name="next" value={next} />
         <Field
           label="Full name"
+          icon={UserRound}
           name="fullName"
           autoComplete="name"
           required
@@ -120,6 +135,7 @@ export function SignupForm({ google }: { google: boolean }) {
         />
         <Field
           label="Email"
+          icon={Mail}
           name="email"
           type="email"
           autoComplete="email"
@@ -129,6 +145,7 @@ export function SignupForm({ google }: { google: boolean }) {
         />
         <PasswordField
           label="Password"
+          icon={Lock}
           name="password"
           autoComplete="new-password"
           required
@@ -150,6 +167,7 @@ export function ForgotPasswordForm() {
     <form action={action} className="space-y-4" noValidate>
       <Field
         label="Email"
+        icon={Mail}
         name="email"
         type="email"
         autoComplete="email"
@@ -169,6 +187,7 @@ export function ResetPasswordForm({ needsCode }: { needsCode: boolean }) {
     <form action={action} className="space-y-4" noValidate>
       <PasswordField
         label="New password"
+        icon={Lock}
         name="password"
         autoComplete="new-password"
         required

@@ -80,6 +80,7 @@ export async function signup(_: FormState, data: FormData): Promise<FormState> {
   if (!supabase) return NOT_CONFIGURED;
 
   const { fullName, email, password } = parsed.data;
+  const next = safeNextPath(formText(data, "next"));
   const limited = await throttle([
     { scope: "signup:ip", subject: await requestIp(), max: 5, windowSeconds: 3600 },
     { scope: "signup:email", subject: email, max: 3, windowSeconds: 3600 },
@@ -91,7 +92,7 @@ export async function signup(_: FormState, data: FormData): Promise<FormState> {
     password,
     options: {
       data: { full_name: fullName },
-      emailRedirectTo: `${await requestOrigin()}/auth/callback?next=/dashboard`,
+      emailRedirectTo: `${await requestOrigin()}/auth/callback?next=${encodeURIComponent(next)}`,
     },
   });
   if (error) {
@@ -106,7 +107,7 @@ export async function signup(_: FormState, data: FormData): Promise<FormState> {
             : "We could not create the account. Please try again later.";
     return { status: "error", message, values };
   }
-  if (result.session) redirect("/dashboard");
+  if (result.session) redirect(next);
   // Supabase answers the same way when the address is already registered, and so do we.
   return {
     status: "success",

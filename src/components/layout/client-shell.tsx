@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import dynamic from "next/dynamic";
+import { FirstVisitNotice } from "@/components/layout/first-visit-notice";
 import { WhatsAppBtn } from "@/components/WhatsAppBtn";
 import { siteConfig } from "@/data/companyData";
 
@@ -9,7 +10,7 @@ import { siteConfig } from "@/data/companyData";
 const AIChatbot = dynamic(() => import("@/components/layout/ai-chatbot").then((m) => m.AIChatbot));
 
 /** Browser-only behaviour shared by every page. */
-export function ClientShell() {
+export function ClientShell({ whatsappHref }: { whatsappHref: string }) {
   // Smooth scroll for in-page anchors, offset for the sticky header.
   useEffect(() => {
     const handleAnchorClick = (event: MouseEvent) => {
@@ -46,8 +47,9 @@ export function ClientShell() {
 
   return (
     <>
-      <WhatsAppBtn />
+      <WhatsAppBtn href={whatsappHref} />
       <AIChatbot />
+      <FirstVisitNotice whatsappHref={whatsappHref} />
     </>
   );
 }

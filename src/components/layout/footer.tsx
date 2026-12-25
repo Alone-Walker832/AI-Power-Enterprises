@@ -22,10 +22,9 @@ import {
   offices,
   serviceNavLinks,
   social,
-  telLink,
-  whatsappLink,
   mailtoLink,
 } from "@/data/companyData";
+import type { Contact } from "@/lib/public-map";
 import logo from "@/assets/logo.png";
 
 // ═══════════════════════════════════════════════════════════════════
@@ -69,7 +68,14 @@ function FooterLink({ to, hash, label }: { to: string; hash?: string; label: str
 // ═══════════════════════════════════════════════════════════════════
 // MAIN FOOTER COMPONENT
 // ═══════════════════════════════════════════════════════════════════
-export function Footer() {
+export function Footer({
+  contact,
+  extraLinks,
+}: {
+  contact: Contact;
+  /** Listing pages that have something to show. */
+  extraLinks: { label: string; to: string }[];
+}) {
   const year = new Date().getFullYear();
   const safeServiceLinks = serviceNavLinks ?? [];
   const safeOffices = offices ?? [];
@@ -82,6 +88,7 @@ export function Footer() {
   const mergedCompanyLinks = [
     ...companyLinks,
     ...remainingNavLinks.map((l) => ({ label: l.label, to: l.to })),
+    ...extraLinks,
   ];
 
   return (
@@ -135,7 +142,7 @@ export function Footer() {
             {/* Address */}
             <div className="mt-5 flex max-w-xs items-start gap-2 text-sm text-muted-foreground">
               <MapPin className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" />
-              <span className="leading-snug">{company.address}</span>
+              <span className="leading-snug">{contact.address}</span>
             </div>
 
             {/* Social links */}
@@ -150,7 +157,7 @@ export function Footer() {
                 <Linkedin className="size-4" aria-hidden="true" />
               </a>
               <a
-                href={whatsappLink}
+                href={contact.whatsappHref}
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="Chat on WhatsApp"
@@ -159,8 +166,8 @@ export function Footer() {
                 <MessageCircle className="size-4" aria-hidden="true" />
               </a>
               <a
-                href={telLink()}
-                aria-label={`Call ${company.phone}`}
+                href={contact.telHref}
+                aria-label={`Call ${contact.phone}`}
                 className="group inline-flex size-9 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:bg-primary/10 hover:text-primary"
               >
                 <Phone className="size-4" aria-hidden="true" />
@@ -203,20 +210,20 @@ export function Footer() {
               {/* Phone — highlighted */}
               <li>
                 <a
-                  href={telLink()}
+                  href={contact.telHref}
                   className="group inline-flex items-center gap-2.5 text-sm transition-colors hover:text-primary"
                 >
                   <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary ring-1 ring-primary/15 transition-all group-hover:bg-primary group-hover:text-primary-foreground">
                     <Phone className="size-3.5" aria-hidden="true" />
                   </span>
-                  <span className="font-medium text-foreground">{company.phone}</span>
+                  <span className="font-medium text-foreground">{contact.phone}</span>
                 </a>
               </li>
 
               {/* WhatsApp */}
               <li>
                 <a
-                  href={whatsappLink}
+                  href={contact.whatsappHref}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="group inline-flex items-center gap-2.5 text-sm text-muted-foreground transition-colors hover:text-primary"
@@ -231,26 +238,26 @@ export function Footer() {
               {/* Sales Email */}
               <li>
                 <a
-                  href={mailtoLink(company.emails.sales, "Sales Enquiry")}
+                  href={mailtoLink(contact.emailSales, "Sales Enquiry")}
                   className="group inline-flex items-center gap-2.5 text-sm text-muted-foreground transition-colors hover:text-primary"
                 >
                   <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg bg-muted/50 text-muted-foreground ring-1 ring-border/60 transition-all group-hover:bg-primary group-hover:text-primary-foreground group-hover:ring-primary/30">
                     <Mail className="size-3.5" aria-hidden="true" />
                   </span>
-                  <span className="truncate">{company.emails.sales}</span>
+                  <span className="truncate">{contact.emailSales}</span>
                 </a>
               </li>
 
               {/* Info Email */}
               <li>
                 <a
-                  href={mailtoLink(company.emails.info, "General Enquiry")}
+                  href={mailtoLink(contact.emailInfo, "General Enquiry")}
                   className="group inline-flex items-center gap-2.5 text-sm text-muted-foreground transition-colors hover:text-primary"
                 >
                   <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg bg-muted/50 text-muted-foreground ring-1 ring-border/60 transition-all group-hover:bg-primary group-hover:text-primary-foreground group-hover:ring-primary/30">
                     <Globe className="size-3.5" aria-hidden="true" />
                   </span>
-                  <span className="truncate">{company.emails.info}</span>
+                  <span className="truncate">{contact.emailInfo}</span>
                 </a>
               </li>
             </ul>

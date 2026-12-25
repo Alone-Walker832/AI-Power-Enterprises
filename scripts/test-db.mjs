@@ -971,6 +971,100 @@ check("master.sql runs a third time with dashboard data present", true);
   await refused("a customer cannot import servers", as("bob"), insert, [JSON.stringify(rows)]);
 }
 
+// ── What the public pages can read ───────────────────────────────────
+{
+  const setup = [
+    `insert into public.categories (kind, slug, name) values ('product', 'p5-cat', 'P5')`,
+    `insert into public.products (slug, name, status) values
+      ('p5-live', 'Live', 'published'), ('p5-draft', 'Draft', 'draft'), ('p5-old', 'Old', 'archived')`,
+    `insert into public.product_images (product_id, path)
+      select id, slug || '/a.webp' from public.products where slug like 'p5-%'`,
+    `insert into public.services (slug, title, duration, status) values
+      ('p5-svc', 'Live', '2 days', 'published'), ('p5-svc-draft', 'Draft', null, 'draft'),
+      ('p5-svc-old', 'Old', null, 'archived')`,
+    `insert into public.blog_posts (slug, title, status, published_at) values
+      ('p5-post', 'Live', 'published', now() - interval '1 day'),
+      ('p5-future', 'Later', 'published', now() + interval '1 day'),
+      ('p5-undated', 'No date', 'published', null),
+      ('p5-post-draft', 'Draft', 'draft', now() - interval '1 day')`,
+    `insert into public.site_settings (key, value, is_public) values
+      ('p5.public', '"a"', true), ('p5.private', '"b"', false)`,
+  ];
+  for (const statement of setup) await allowed("phase 5 data is entered", admin, statement);
+
+  const visible = async (table, column = "slug", like = "p5-%") =>
+    (
+      await run(
+        visitor,
+        `select ${column} as v from public.${table} where ${column} like '${like}'`,
+      )
+    ).rows
+      .map((row) => row.v)
+      .sort()
+      .join(",");
+  check("visitor sees only the published product", (await visible("products")) === "p5-live");
+  check(
+    "visitor sees only its picture",
+    (await visible("product_images", "path")) === "p5-live/a.webp",
+  );
+  check("visitor sees only the published service", (await visible("services")) === "p5-svc");
+  check(
+    "visitor sees no draft, future or undated post",
+    (await visible("blog_posts")) === "p5-post",
+  );
+  check(
+    "visitor sees only public settings",
+    (await visible("site_settings", "key", "p5.%")) === "p5.public",
+  );
+
+  for (const table of [
+    "orders",
+    "order_items",
+    "order_internal_notes",
+    "invoices",
+    "carts",
+    "cart_items",
+    "wishlist_items",
+    "profiles",
+    "user_roles",
+    "addresses",
+    "admin_activity_log",
+    "contact_requests",
+    "support_tickets",
+    "coupons",
+    "licenses",
+  ]) {
+    await refused(`visitor cannot read ${table}`, visitor, `select * from public.${table}`);
+  }
+
+  const priced = await db.query(`select table_name || '.' || column_name as c
+    from information_schema.columns
+    where table_schema = 'public' and column_name ~ '(price|amount|cost)'
+      and table_name in ('products', 'services', 'servers', 'blog_posts', 'categories', 'site_settings')`);
+  check(
+    "no public table has a price column",
+    priced.rows.length === 0,
+    JSON.stringify(priced.rows),
+  );
+
+  const carol = as("bob");
+  await allowed(
+    "a customer adds a published product to their cart",
+    carol,
+    `insert into public.carts default values on conflict (user_id) do nothing`,
+  );
+  await allowed(
+    "a customer adds the line",
+    carol,
+    `insert into public.cart_items (cart_id, product_id, quantity)
+      select c.id, p.id, 2 from public.carts c, public.products p where p.slug = 'p5-live'`,
+  );
+  check(
+    "another customer does not see it",
+    (await count(as("alice"), "cart_items", "quantity = 2 and product_id is not null")) === 0,
+  );
+}
+
 console.log(`${passed} checks passed, ${failures.length} failed`);
 if (failures.length) {
   console.error(failures.map((f) => `  FAIL ${f}`).join("\n"));

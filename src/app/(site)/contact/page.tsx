@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { JsonLd } from "@/components/shared/json-ld";
+import { getContact } from "@/lib/public-data";
 import { pageMetadata } from "@/lib/seo";
 import { company, siteConfig, breadcrumbSchema, faqPageSchema } from "@/data/companyData";
 import {
@@ -20,7 +21,7 @@ export const metadata: Metadata = pageMetadata({
   imageAlt: "Contact AI Power Enterprises — Karachi, Pakistan",
 });
 
-export default function Page() {
+export default async function Page() {
   const breadcrumbLd = breadcrumbSchema([
     { name: "Home", url: "/" },
     { name: "Contact", url: PAGE_PATH },
@@ -60,7 +61,7 @@ export default function Page() {
   return (
     <>
       <JsonLd data={[contactLd, breadcrumbLd, faqLd]} />
-      <ContactView />
+      <ContactView contact={await getContact()} />
     </>
   );
 }

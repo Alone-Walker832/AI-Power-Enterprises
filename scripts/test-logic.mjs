@@ -21,6 +21,18 @@ import {
 } from "../src/lib/admin/text.ts";
 import { catalogGroup, fromBuiltIn, fromRow, mergeCatalog, toRow } from "../src/lib/catalog-map.ts";
 import { allServers } from "../src/data/servers/source.ts";
+import {
+  bookHref,
+  contactFrom,
+  filterProducts,
+  maxQuantity,
+  parseBody,
+  parseIntent,
+  productQuery,
+  signInHref,
+  stockState,
+} from "../src/lib/public-map.ts";
+import { safeNextPath } from "../src/lib/auth/redirects.ts";
 
 const form = (values) => {
   const data = new FormData();
@@ -217,4 +229,95 @@ test("importing a built-in server and reading it back changes nothing the page s
     assert.ok(!("stock" in row) && !("server_images" in row));
     assert.deepEqual(fromRow({ ...row, stock: null }, String), server);
   }
+});
+
+const product = (name, more = {}) => ({
+  id: name,
+  slug: name.toLowerCase(),
+  name,
+  brand: "",
+  sku: "",
+  summary: "",
+  stock: null,
+  featured: false,
+  createdAt: "2026-01-01T00:00:00Z",
+  category: null,
+  image: null,
+  ...more,
+});
+
+test("availability is shown without numbers", () => {
+  assert.equal(stockState(null).label, "Availability on request");
+  assert.equal(stockState(0).tone, "out");
+  assert.equal(stockState(4).tone, "low");
+  assert.equal(stockState(5).tone, "in");
+  assert.equal(maxQuantity(0), 0);
+  assert.equal(maxQuantity(3), 3);
+  assert.equal(maxQuantity(null), 1000);
+});
+
+test("products are searched, filtered and ordered without any price", () => {
+  const list = [
+    product("Switch 10", { brand: "Cisco", category: { slug: "net", name: "Network" } }),
+    product("Switch 9", { brand: "HPE", stock: 2, createdAt: "2026-03-01T00:00:00Z" }),
+    product("Firewall", { featured: true, stock: 9, sku: "FW-1" }),
+  ];
+  const names = (query) => filterProducts(list, productQuery(query)).map((p) => p.name);
+  assert.deepEqual(names({}), ["Firewall", "Switch 10", "Switch 9"]);
+  assert.deepEqual(names({ q: "switch cisco" }), ["Switch 10"]);
+  assert.deepEqual(names({ q: "fw-1" }), ["Firewall"]);
+  assert.deepEqual(names({ category: "net" }), ["Switch 10"]);
+  assert.deepEqual(names({ sort: "name" }), ["Firewall", "Switch 9", "Switch 10"]);
+  assert.deepEqual(names({ sort: "newest" })[0], "Switch 9");
+  assert.deepEqual(names({ sort: "stock" }), ["Firewall", "Switch 9", "Switch 10"]);
+  assert.equal(productQuery({ sort: "price" }).sort, "featured");
+  assert.equal(productQuery({ q: ["a", "b"] }).q, "a");
+});
+
+test("contact details fall back to the built-in ones", () => {
+  const built = {
+    phone: "+92 21 33382931",
+    whatsapp: "+92 310 3059090",
+    emailInfo: "info@example.com",
+    emailSales: "sales@example.com",
+    address: "Karachi",
+    hours: "Mon - Sat",
+  };
+  const plain = contactFrom({}, built, "Hello there");
+  assert.equal(plain.telHref, "tel:+922133382931");
+  assert.equal(plain.whatsappHref, "https://wa.me/923103059090?text=Hello%20there");
+  const changed = contactFrom(
+    { "company.phone": "0300 1234567", "company.email_info": "  ", "company.hours": 5 },
+    built,
+    "Hi",
+  );
+  assert.equal(changed.phone, "0300 1234567");
+  assert.equal(changed.telHref, "tel:+923001234567");
+  assert.equal(changed.emailInfo, "info@example.com");
+  assert.equal(changed.hours, "Mon - Sat");
+});
+
+test("blog text becomes headings, lists and paragraphs, never a second H1 or HTML", () => {
+  assert.deepEqual(
+    parseBody("# Top\nfirst line\nsame paragraph\n\n- one\n- two\n### Small\n<b>x</b>"),
+    [
+      { kind: "heading", level: 2, text: "Top" },
+      { kind: "paragraph", text: "first line same paragraph" },
+      { kind: "list", items: ["one", "two"] },
+      { kind: "heading", level: 3, text: "Small" },
+      { kind: "paragraph", text: "<b>x</b>" },
+    ],
+  );
+  assert.deepEqual(parseBody(""), []);
+});
+
+test("the chosen item survives sign-in and cannot send the visitor elsewhere", () => {
+  const href = signInHref("/products/switch", { action: "cart", quantity: 3 });
+  const next = new URL(href, "http://x").searchParams.get("next");
+  assert.equal(safeNextPath(next), "/products/switch?intent=cart&qty=3");
+  assert.deepEqual(parseIntent("?intent=cart&qty=3"), { action: "cart", quantity: 3 });
+  assert.deepEqual(parseIntent("?intent=wishlist&qty=abc"), { action: "wishlist", quantity: 1 });
+  assert.deepEqual(parseIntent("?intent=cart&qty=99999"), { action: "cart", quantity: 1000 });
+  assert.equal(parseIntent("?intent=delete"), null);
+  assert.equal(bookHref("Data & Backup"), "/contact?service=Data%20%26%20Backup#request");
 });

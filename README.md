@@ -70,6 +70,7 @@ Set them in `.env.local` locally and in Vercel project settings for production. 
 | `src/data/companyData.ts` | Company details and shared content |
 | `src/data/servers/source.ts` | Server catalog data |
 | `src/lib/catalog.ts` | The only way components read the server catalog: built in, merged or database, chosen in the dashboard under Settings |
+| `src/lib/public-data.ts` | Cached, published-only reads for products, services, blog and contact details |
 | `src/lib/admin/`, `src/components/admin/` | Dashboard rules, actions and screens |
 | `supabase/migrations/` | Database changes, one file each. `npm run db:master` rebuilds `supabase/master.sql` |
 | `next.config.ts` | Security headers and caching |

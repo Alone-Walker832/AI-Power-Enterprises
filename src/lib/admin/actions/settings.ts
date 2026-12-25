@@ -3,11 +3,19 @@
 import { adminAction } from "../guard";
 import { unwrap } from "../errors";
 import { done, failed, type ActionResult } from "../result";
-import { refreshCatalog } from "../revalidate";
+import { refreshCatalog, refreshContent } from "../revalidate";
+import { revalidatePath } from "next/cache";
 import { allServers } from "@/data/servers/source";
 import { formText } from "@/lib/auth/schemas";
 import { fromBuiltIn, toRow } from "@/lib/catalog-map";
-import { CONTACT_SETTINGS, isServerSource, SERVER_SOURCE_KEY } from "@/lib/settings";
+import {
+  CONTACT_SETTINGS,
+  HOME_SOURCE_KEY,
+  isContentSource,
+  isServerSource,
+  SERVER_SOURCE_KEY,
+  SERVICES_SOURCE_KEY,
+} from "@/lib/settings";
 
 export async function saveCatalogSource(_: ActionResult, data: FormData): Promise<ActionResult> {
   return adminAction(async ({ supabase }) => {
@@ -35,6 +43,38 @@ export async function saveCatalogSource(_: ActionResult, data: FormData): Promis
     }
     refreshCatalog();
     return done("Saved. The server pages update within a few seconds.");
+  });
+}
+
+export async function saveContentSources(_: ActionResult, data: FormData): Promise<ActionResult> {
+  return adminAction(async ({ supabase }) => {
+    const services = formText(data, "services");
+    const home = formText(data, "home");
+    if (!isContentSource(services) || !isContentSource(home)) {
+      return failed("Choose one option for each page.");
+    }
+    if (services === "database") {
+      const { count, error } = await supabase
+        .from("services")
+        .select("id", { count: "exact", head: true })
+        .eq("status", "published");
+      if (error) return failed("The services could not be counted. Please try again.");
+      if (!count) return failed("No service is published yet, so there would be nothing to show.");
+    }
+    for (const [key, value] of [
+      [SERVICES_SOURCE_KEY, services],
+      [HOME_SOURCE_KEY, home],
+    ] as const) {
+      unwrap(
+        value === "builtin"
+          ? await supabase.from("site_settings").delete().eq("key", key)
+          : await supabase.from("site_settings").upsert({ key, value, is_public: true }),
+      );
+    }
+    refreshContent();
+    revalidatePath("/");
+    revalidatePath("/services");
+    return done("Saved. The pages update within a few seconds.");
   });
 }
 
@@ -85,6 +125,9 @@ export async function saveContactSettings(_: ActionResult, data: FormData): Prom
 
     if (changed.length) unwrap(await supabase.from("site_settings").upsert(changed));
     if (reset.length) unwrap(await supabase.from("site_settings").delete().in("key", reset));
+    refreshContent();
+    // The header and footer are on every page.
+    revalidatePath("/", "layout");
     return done("Contact details saved.");
   });
 }

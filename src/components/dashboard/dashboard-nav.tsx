@@ -1,12 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { LayoutDashboard, UserRound } from "lucide-react";
+import { Heart, LayoutDashboard, ShoppingCart, UserRound } from "lucide-react";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 
 const ITEMS = [
   { href: "/dashboard", label: "Overview", icon: LayoutDashboard },
+  { href: "/dashboard/cart", label: "Cart", icon: ShoppingCart },
+  { href: "/dashboard/wishlist", label: "Wishlist", icon: Heart },
   { href: "/dashboard/profile", label: "Profile", icon: UserRound },
 ];
 

@@ -36,14 +36,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import {
-  company,
-  servicePriorities,
-  whatsappLink,
-  whatsappLinkWith,
-  mailtoLink,
-  telLink,
-} from "@/data/companyData";
+import { company, servicePriorities, mailtoLink } from "@/data/companyData";
+import type { Contact } from "@/lib/public-map";
 import { contactFaqs } from "@/content/contact";
 
 // ═══════════════════════════════════════════════════════════════════
@@ -51,24 +45,19 @@ import { contactFaqs } from "@/content/contact";
 // Uses full street address so Google renders proper pin + place card
 // ═══════════════════════════════════════════════════════════════════
 
-// Full address string — same location shown & opened everywhere
-const MAP_LOCATION = `${company.addressParts.street}, ${company.addressParts.city}, ${company.addressParts.region} ${company.addressParts.postalCode}, ${company.addressParts.countryName}`;
+// The map shows the address the page prints: the built-in one in full parts, or the one saved
+// in the dashboard.
+const BUILT_IN_LOCATION = `${company.addressParts.street}, ${company.addressParts.city}, ${company.addressParts.region} ${company.addressParts.postalCode}, ${company.addressParts.countryName}`;
 
-// Embed URL — maps.google.com (not www) is more reliable without API key
-// iwloc=near anchors info window to the pin; z=17 for building-level zoom
-const MAP_EMBED_URL = `https://maps.google.com/maps?q=${encodeURIComponent(
-  MAP_LOCATION,
-)}&t=m&z=17&output=embed&iwloc=near`;
-
-// Open in Google Maps — click opens full Maps at same location with place card
-const MAP_OPEN_URL = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
-  MAP_LOCATION,
-)}`;
-
-// Get Directions — same location as destination
-const MAP_DIRECTIONS_URL = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(
-  MAP_LOCATION,
-)}&travelmode=driving`;
+function mapUrls(address: string) {
+  const location = encodeURIComponent(address === company.address ? BUILT_IN_LOCATION : address);
+  return {
+    // maps.google.com (not www) is more reliable without an API key.
+    embed: `https://maps.google.com/maps?q=${location}&t=m&z=17&output=embed&iwloc=near`,
+    open: `https://www.google.com/maps/search/?api=1&query=${location}`,
+    directions: `https://www.google.com/maps/dir/?api=1&destination=${location}&travelmode=driving`,
+  };
+}
 
 // ═══════════════════════════════════════════════════════════════════
 // TYPES
@@ -172,7 +161,8 @@ function ContactInfoCard({
 // ═══════════════════════════════════════════════════════════════════
 // MAIN PAGE
 // ═══════════════════════════════════════════════════════════════════
-export function ContactView() {
+export function ContactView({ contact }: { contact: Contact }) {
+  const maps = mapUrls(contact.address);
   const [form, setForm] = useState<FormState>(emptyForm);
   const [errors, setErrors] = useState<Partial<Record<keyof FormState, string>>>({});
   const [submitted, setSubmitted] = useState(false);
@@ -180,18 +170,19 @@ export function ContactView() {
   // True only when the server confirmed that the enquiry is stored.
   const [saved, setSaved] = useState(false);
 
-  // "Get a Quote" on a server page links here with ?server=<model>; start the message with it.
+  // "Get a Quote" on a server page links here with ?server=<model>, "Book Service" with
+  // ?service=<name>; the message starts with it.
   useEffect(() => {
-    const server = new URLSearchParams(window.location.search).get("server")?.slice(0, 100);
-    if (!server) return;
-    setForm((current) =>
-      current.message
-        ? current
-        : {
-            ...current,
-            message: `I am interested in the ${server}. Please share availability and deployment details.`,
-          },
-    );
+    const params = new URLSearchParams(window.location.search);
+    const server = params.get("server")?.slice(0, 100);
+    const service = params.get("service")?.slice(0, 100);
+    const message = server
+      ? `I am interested in the ${server}. Please share availability and deployment details.`
+      : service
+        ? `I would like to book the service: ${service}. Please contact me about the scope and timing.`
+        : "";
+    if (!message) return;
+    setForm((current) => (current.message ? current : { ...current, message }));
   }, []);
 
   const validate = (state: FormState) => {
@@ -292,7 +283,7 @@ export function ContactView() {
             {/* Quick contact chips */}
             <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
               <Button asChild size="lg" className="glow-ring w-full sm:w-auto">
-                <a href={whatsappLink} target="_blank" rel="noopener noreferrer">
+                <a href={contact.whatsappHref} target="_blank" rel="noopener noreferrer">
                   <MessageCircle className="mr-2 size-4" aria-hidden="true" />
                   Chat on WhatsApp
                 </a>
@@ -303,9 +294,9 @@ export function ContactView() {
                 variant="outline"
                 className="w-full border-hero-border text-hero-foreground hover:bg-hero-foreground/10 sm:w-auto"
               >
-                <a href={telLink()}>
+                <a href={contact.telHref}>
                   <Phone className="mr-2 size-4" aria-hidden="true" />
-                  Call {company.phone}
+                  Call {contact.phone}
                 </a>
               </Button>
             </div>
@@ -346,7 +337,11 @@ export function ContactView() {
                   </p>
                   <div className="mt-5 flex flex-col justify-center gap-2 sm:flex-row">
                     <Button asChild className="w-full sm:w-auto">
-                      <a href={whatsappLinkWith(enquiry)} target="_blank" rel="noopener noreferrer">
+                      <a
+                        href={`${contact.whatsappHref.split("?")[0]}?text=${encodeURIComponent(enquiry)}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
                         <MessageCircle className="mr-1.5 size-4" aria-hidden="true" />
                         Send via WhatsApp
                       </a>
@@ -354,7 +349,7 @@ export function ContactView() {
                     <Button asChild variant="outline" className="w-full sm:w-auto">
                       <a
                         href={mailtoLink(
-                          company.emails.sales,
+                          contact.emailSales,
                           `Service request: ${form.priority}`,
                           enquiry,
                         )}
@@ -564,37 +559,37 @@ export function ContactView() {
             <ContactInfoCard
               icon={Phone}
               title="Call / SLA Desk"
-              href={telLink()}
-              copyValue={company.phone}
+              href={contact.telHref}
+              copyValue={contact.phone}
             >
-              {company.phone}
+              {contact.phone}
             </ContactInfoCard>
 
             <ContactInfoCard
               icon={MessageCircle}
               title="WhatsApp"
-              href={whatsappLink}
-              copyValue={company.whatsapp}
+              href={contact.whatsappHref}
+              copyValue={contact.whatsapp}
             >
-              {company.whatsapp}
+              {contact.whatsapp}
             </ContactInfoCard>
 
             <ContactInfoCard
               icon={Mail}
               title="Sales Email"
-              href={`mailto:${company.emails.sales}`}
-              copyValue={company.emails.sales}
+              href={`mailto:${contact.emailSales}`}
+              copyValue={contact.emailSales}
             >
-              {company.emails.sales}
+              {contact.emailSales}
             </ContactInfoCard>
 
             <ContactInfoCard
               icon={Mail}
               title="Official Email"
-              href={`mailto:${company.emails.info}`}
-              copyValue={company.emails.info}
+              href={`mailto:${contact.emailInfo}`}
+              copyValue={contact.emailInfo}
             >
-              {company.emails.info}
+              {contact.emailInfo}
             </ContactInfoCard>
           </div>
 
@@ -609,7 +604,7 @@ export function ContactView() {
             <CardContent className="space-y-2 text-sm">
               <div className="flex items-center justify-between">
                 <span className="text-muted-foreground">{company.hours.weekdays}</span>
-                <span className="font-medium">{company.hours.display}</span>
+                <span className="font-medium">{contact.hours}</span>
               </div>
               <div className="flex items-center justify-between">
                 <span className="text-muted-foreground">{company.hours.closed}</span>
@@ -649,7 +644,7 @@ export function ContactView() {
                     <Building2 className="size-4 text-primary" aria-hidden="true" />
                     Head Office — Karachi
                   </CardTitle>
-                  <p className="mt-1.5 text-sm text-muted-foreground">{company.address}</p>
+                  <p className="mt-1.5 text-sm text-muted-foreground">{contact.address}</p>
                 </div>
               </div>
             </CardHeader>
@@ -658,7 +653,7 @@ export function ContactView() {
             <div className="relative aspect-[16/10] w-full border-y border-border/60 bg-muted/30 sm:aspect-[16/9]">
               <iframe
                 title="AI Power Enterprises — Head Office location on Google Maps"
-                src={MAP_EMBED_URL}
+                src={maps.embed}
                 loading="lazy"
                 referrerPolicy="no-referrer-when-downgrade"
                 allowFullScreen
@@ -677,13 +672,13 @@ export function ContactView() {
               </div>
               <div className="flex flex-col gap-2 sm:flex-row">
                 <Button asChild variant="outline" size="sm" className="w-full sm:w-auto">
-                  <a href={MAP_DIRECTIONS_URL} target="_blank" rel="noopener noreferrer">
+                  <a href={maps.directions} target="_blank" rel="noopener noreferrer">
                     <Navigation className="mr-1.5 size-3.5" aria-hidden="true" />
                     Get Directions
                   </a>
                 </Button>
                 <Button asChild variant="outline" size="sm" className="w-full sm:w-auto">
-                  <a href={MAP_OPEN_URL} target="_blank" rel="noopener noreferrer">
+                  <a href={maps.open} target="_blank" rel="noopener noreferrer">
                     <ExternalLink className="mr-1.5 size-3.5" aria-hidden="true" />
                     Open in Google Maps
                   </a>
@@ -757,9 +752,9 @@ export function ContactView() {
             </p>
             <div className="mt-6 flex flex-col justify-center gap-3 sm:flex-row">
               <Button asChild size="lg" className="glow-ring w-full sm:w-auto">
-                <a href={telLink()}>
+                <a href={contact.telHref}>
                   <Phone className="mr-2 size-4" aria-hidden="true" />
-                  Call {company.phone}
+                  Call {contact.phone}
                 </a>
               </Button>
               <Button
@@ -768,7 +763,7 @@ export function ContactView() {
                 size="lg"
                 className="w-full border-hero-border text-hero-foreground hover:bg-hero-foreground/10 sm:w-auto"
               >
-                <a href={whatsappLink} target="_blank" rel="noopener noreferrer">
+                <a href={contact.whatsappHref} target="_blank" rel="noopener noreferrer">
                   <MessageCircle className="mr-2 size-4" aria-hidden="true" />
                   WhatsApp Us
                 </a>

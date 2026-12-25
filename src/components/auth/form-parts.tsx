@@ -1,6 +1,6 @@
 "use client";
 
-import { CircleAlert, CircleCheck, Eye, EyeOff, LoaderCircle } from "lucide-react";
+import { CircleAlert, CircleCheck, Eye, EyeOff, LoaderCircle, type LucideIcon } from "lucide-react";
 import { useId, useState, type ComponentProps, type ReactNode } from "react";
 import { useFormStatus } from "react-dom";
 import { Button } from "@/components/ui/button";
@@ -13,22 +13,36 @@ type FieldProps = ComponentProps<typeof Input> & {
   label: string;
   error?: string | undefined;
   hint?: ReactNode;
+  /** Decorative picture at the start of the box. */
+  icon?: LucideIcon;
 };
 
-const INPUT = "h-11 rounded-xl bg-background px-3.5";
+function Leading({ icon: Icon }: { icon: LucideIcon }) {
+  return (
+    <Icon
+      className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted-foreground"
+      aria-hidden="true"
+    />
+  );
+}
 
-export function Field({ label, error, hint, className, ...props }: FieldProps) {
+const INPUT = "h-12 rounded-xl bg-background px-3.5";
+
+export function Field({ label, error, hint, className, icon, ...props }: FieldProps) {
   const id = useId();
   return (
     <div className="space-y-2">
       <Label htmlFor={id}>{label}</Label>
-      <Input
-        id={id}
-        className={cn(INPUT, error && "border-destructive", className)}
-        aria-invalid={error ? true : undefined}
-        aria-describedby={error || hint ? `${id}-note` : undefined}
-        {...props}
-      />
+      <div className="relative">
+        {icon && <Leading icon={icon} />}
+        <Input
+          id={id}
+          className={cn(INPUT, icon && "pl-10", error && "border-destructive", className)}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={error || hint ? `${id}-note` : undefined}
+          {...props}
+        />
+      </div>
       {(error || hint) && (
         <p
           id={`${id}-note`}
@@ -46,6 +60,7 @@ export function PasswordField({
   label,
   error,
   meter = false,
+  icon,
   ...props
 }: FieldProps & { meter?: boolean }) {
   const id = useId();
@@ -57,10 +72,11 @@ export function PasswordField({
     <div className="space-y-2">
       <Label htmlFor={id}>{label}</Label>
       <div className="relative">
+        {icon && <Leading icon={icon} />}
         <Input
           id={id}
           type={visible ? "text" : "password"}
-          className={cn(INPUT, "pr-12", error && "border-destructive")}
+          className={cn(INPUT, "pr-12", icon && "pl-10", error && "border-destructive")}
           aria-invalid={error ? true : undefined}
           aria-describedby={error || meter ? `${id}-note` : undefined}
           onInput={(event) => setValue(event.currentTarget.value)}
@@ -143,7 +159,7 @@ export function SubmitButton({
       disabled={pending}
       aria-busy={pending}
       className={cn(
-        "h-11 w-full rounded-xl text-sm font-semibold shadow-md shadow-primary/25",
+        "h-12 w-full rounded-xl text-sm font-semibold shadow-lg shadow-primary/30",
         className,
       )}
       {...props}

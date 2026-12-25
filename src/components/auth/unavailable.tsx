@@ -1,4 +1,3 @@
-import { CloudOff } from "lucide-react";
 import { company, telLink } from "@/data/companyData";
 import { AuthCard } from "./auth-card";
 
@@ -6,7 +5,6 @@ import { AuthCard } from "./auth-card";
 export function AccountsUnavailable() {
   return (
     <AuthCard
-      icon={CloudOff}
       title="Accounts are not available yet"
       subtitle="Please contact us and we will help you directly."
     >

@@ -1,19 +1,9 @@
 /**
- * Generates public/sitemap.xml at build time.
+ * Records the built-in pages for the sitemap, dated from the real modification time of each
+ * page's view file. Run automatically by `npm run build` (see package.json "prebuild").
  *
- * Why this exists
- * ---------------
- * The previous sitemap was hand-maintained with all 12 <lastmod> values
- * pinned to one identical date. Google ignores uniform/fabricated
- * lastmod values entirely, so the sitemap carried no crawl-priority
- * signal at all — and any newly added route was silently missing.
- *
- * This script derives lastmod from the real on-disk modification time of
- * each page's view file, so Google sees a genuine change whenever the
- * page actually changes. A view file that is not listed below
- * prints a warning, so a new page cannot be forgotten silently.
- *
- * Run automatically via `npm run build` (see package.json "prebuild").
+ * The sitemap itself is src/app/sitemap.ts: it adds the server, product, service and blog pages
+ * that are public at the moment, so it follows the dashboard without a new deployment.
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -22,34 +12,26 @@ import { fileURLToPath } from "node:url";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, "..");
 const VIEWS_DIR = path.join(ROOT, "src", "views");
-const OUT_FILE = path.join(ROOT, "public", "sitemap.xml");
+const OUT_FILE = path.join(ROOT, "src", "data", "sitemap-static.json");
 
-const CANONICAL_ORIGIN = "https://www.aipowerent.net";
-
-/**
- * Explicit page set with relative priority.
- * `changefreq` reflects how often the content genuinely changes:
- * service pages are stable reference content, the home page changes
- * with marketing updates, so "weekly" is meaningless — use "monthly".
- */
+/** Explicit page set with relative priority. */
 const PAGES = [
-  { file: "home.tsx", path: "/", priority: "1.0", changefreq: "weekly" },
-  { file: "services.tsx", path: "/services", priority: "0.9", changefreq: "monthly" },
-  { file: "sla.tsx", path: "/sla", priority: "0.9", changefreq: "monthly" },
-  { file: "contact.tsx", path: "/contact", priority: "0.8", changefreq: "monthly" },
-  { file: "datacenter.tsx", path: "/datacenter", priority: "0.8", changefreq: "monthly" },
-  { file: "servers.tsx", path: "/servers", priority: "0.8", changefreq: "monthly" },
-  { file: "storage.tsx", path: "/storage", priority: "0.8", changefreq: "monthly" },
-  { file: "networking.tsx", path: "/networking", priority: "0.8", changefreq: "monthly" },
-  { file: "cctv.tsx", path: "/cctv", priority: "0.8", changefreq: "monthly" },
+  { file: "home.tsx", path: "/", priority: "1.0" },
+  { file: "services.tsx", path: "/services", priority: "0.9" },
+  { file: "sla.tsx", path: "/sla", priority: "0.9" },
+  { file: "contact.tsx", path: "/contact", priority: "0.8" },
+  { file: "datacenter.tsx", path: "/datacenter", priority: "0.8" },
+  { file: "servers.tsx", path: "/servers", priority: "0.8" },
+  { file: "storage.tsx", path: "/storage", priority: "0.8" },
+  { file: "networking.tsx", path: "/networking", priority: "0.8" },
+  { file: "cctv.tsx", path: "/cctv", priority: "0.8" },
   {
     file: "managed-services.tsx",
     path: "/managed-services",
     priority: "0.8",
-    changefreq: "monthly",
   },
-  { file: "about.tsx", path: "/about", priority: "0.7", changefreq: "monthly" },
-  { file: "clients.tsx", path: "/clients", priority: "0.7", changefreq: "monthly" },
+  { file: "about.tsx", path: "/about", priority: "0.7" },
+  { file: "clients.tsx", path: "/clients", priority: "0.7" },
 ];
 
 function toIsoDate(filePath) {
@@ -58,7 +40,7 @@ function toIsoDate(filePath) {
   return new Date(mtimeMs).toISOString().slice(0, 10);
 }
 
-const pageEntries = PAGES.map((page) => {
+const entries = PAGES.map((page) => {
   const abs = path.join(VIEWS_DIR, page.file);
 
   if (!fs.existsSync(abs)) {
@@ -67,29 +49,8 @@ const pageEntries = PAGES.map((page) => {
         `Sitemap generation aborted so a broken sitemap is never published.`,
     );
   }
-
-  return `  <url>
-    <loc>${CANONICAL_ORIGIN}${page.path}</loc>
-    <lastmod>${toIsoDate(abs)}</lastmod>
-    <changefreq>${page.changefreq}</changefreq>
-    <priority>${page.priority}</priority>
-  </url>`;
+  return { path: page.path, priority: Number(page.priority), lastModified: toIsoDate(abs) };
 });
-
-// Server catalog detail pages. Slugs come from the catalog data file.
-const CATALOG_FILE = path.join(ROOT, "src", "data", "servers", "source.ts");
-const serverSlugs = [
-  ...fs.readFileSync(CATALOG_FILE, "utf8").matchAll(/^\s+id: "([a-z0-9-]+)",/gm),
-].map((match) => match[1]);
-const serverEntries = serverSlugs.map(
-  (slug) => `  <url>
-    <loc>${CANONICAL_ORIGIN}/servers/${slug}</loc>
-    <lastmod>${toIsoDate(CATALOG_FILE)}</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
-  </url>`,
-);
-const entries = [...pageEntries, ...serverEntries];
 
 // Guard: warn if a view file exists on disk but is not in PAGES, so new
 // pages cannot be silently omitted from the sitemap.
@@ -104,13 +65,5 @@ if (missing.length > 0) {
   );
 }
 
-const xml = `<?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${entries.join("\n")}
-</urlset>
-`;
-
-fs.writeFileSync(OUT_FILE, xml, "utf8");
-console.log(
-  `[sitemap] Wrote ${entries.length} URLs to public/sitemap.xml (canonical: ${CANONICAL_ORIGIN})`,
-);
+fs.writeFileSync(OUT_FILE, `${JSON.stringify(entries, null, 2)}\n`, "utf8");
+console.log(`[sitemap] Recorded ${entries.length} built-in pages`);

@@ -1,14 +1,13 @@
 import { MessageCircle } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
-import { whatsappLink } from "@/data/companyData";
 
-export function WhatsAppBtn() {
+export function WhatsAppBtn({ href }: { href: string }) {
   return (
     <TooltipProvider delayDuration={200}>
       <Tooltip>
         <TooltipTrigger asChild>
           <a
-            href={whatsappLink}
+            href={href}
             target="_blank"
             rel="noopener noreferrer"
             aria-label="Chat with AI Power Enterprises on WhatsApp"

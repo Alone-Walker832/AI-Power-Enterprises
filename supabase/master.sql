@@ -1888,3 +1888,12 @@ create policy brand_images_admin_update on storage.objects for update to authent
 drop policy if exists brand_images_admin_delete on storage.objects;
 create policy brand_images_admin_delete on storage.objects for delete to authenticated
   using (bucket_id = 'site-images' and (select private.is_admin()));
+
+-- ===== 0012_public_content.sql =====
+
+-- 0012: what the public pages of Phase 5 need.
+-- Safe to run more than once. No rule is changed: visitors still read published rows only.
+
+-- How long a service usually takes, in the owner's words ("2-3 days", "Ongoing"). No prices.
+alter table public.services add column if not exists duration text
+  check (char_length(duration) <= 80);

@@ -1,0 +1,62 @@
+[
+  {
+    "path": "/",
+    "priority": 1,
+    "lastModified": "2026-12-25"
+  },
+  {
+    "path": "/services",
+    "priority": 0.9,
+    "lastModified": "2026-12-24"
+  },
+  {
+    "path": "/sla",
+    "priority": 0.9,
+    "lastModified": "2026-12-24"
+  },
+  {
+    "path": "/contact",
+    "priority": 0.8,
+    "lastModified": "2026-12-25"
+  },
+  {
+    "path": "/datacenter",
+    "priority": 0.8,
+    "lastModified": "2026-12-24"
+  },
+  {
+    "path": "/servers",
+    "priority": 0.8,
+    "lastModified": "2026-12-24"
+  },
+  {
+    "path": "/storage",
+    "priority": 0.8,
+    "lastModified": "2026-12-24"
+  },
+  {
+    "path": "/networking",
+    "priority": 0.8,
+    "lastModified": "2026-12-24"
+  },
+  {
+    "path": "/cctv",
+    "priority": 0.8,
+    "lastModified": "2026-12-24"
+  },
+  {
+    "path": "/managed-services",
+    "priority": 0.8,
+    "lastModified": "2026-12-24"
+  },
+  {
+    "path": "/about",
+    "priority": 0.7,
+    "lastModified": "2026-12-24"
+  },
+  {
+    "path": "/clients",
+    "priority": 0.7,
+    "lastModified": "2026-12-24"
+  }
+]

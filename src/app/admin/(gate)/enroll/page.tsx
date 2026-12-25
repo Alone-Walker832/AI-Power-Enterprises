@@ -1,4 +1,3 @@
-import { QrCode } from "lucide-react";
 import { adminSignOut } from "@/app/admin/actions";
 import { EnrollPanel } from "@/components/admin/admin-forms";
 import { AuthCard } from "@/components/auth/auth-card";
@@ -8,7 +7,6 @@ export default async function Page() {
   await requireAdminStep("enroll");
   return (
     <AuthCard
-      icon={QrCode}
       title="Protect your account"
       subtitle="An authenticator app is required before you can open the console."
       footer={

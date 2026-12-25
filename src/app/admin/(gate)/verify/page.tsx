@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { Smartphone } from "lucide-react";
 import { adminSignOut } from "@/app/admin/actions";
 import { VerifyForm } from "@/components/admin/admin-forms";
 import { AuthCard } from "@/components/auth/auth-card";
@@ -9,7 +8,6 @@ export default async function Page() {
   const { path } = await requireAdminStep("verify");
   return (
     <AuthCard
-      icon={Smartphone}
       title="Platform console"
       subtitle="Enter the code from your authenticator app."
       footer={
