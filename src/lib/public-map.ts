@@ -198,8 +198,41 @@ export function signInHref(path: string, intent: Intent) {
   return `/login?next=${encodeURIComponent(next)}`;
 }
 
-/** "Book Service": the contact form, with the service already named in the message. */
-export const bookHref = (title: string) => `/contact?service=${encodeURIComponent(title)}#request`;
+// ── "Request Quote / Discuss Price" ──────────────────────────────────
+
+/** The contact form, told which item was being looked at and on which page. */
+export const quoteHref = (name: string, path: string) =>
+  `/contact?quote=${encodeURIComponent(name)}&page=${encodeURIComponent(path)}#request`;
+
+/** The same words for the contact form and for WhatsApp. */
+export const quoteMessage = (name: string, pageUrl?: string) =>
+  [
+    `I would like a quotation for ${name}. Please contact me to discuss price and availability.`,
+    ...(pageUrl ? [`Page: ${pageUrl}`] : []),
+  ].join("\n");
+
+/** A path of this website. Anything else from the address bar is ignored. */
+const SITE_PATH = /^\/(?!\/)[A-Za-z0-9\-._~%/]{0,200}$/;
+
+/**
+ * What the contact form's message starts with, read from its address. Empty when the address
+ * names no item. `server` and `service` are older links that may still be bookmarked.
+ */
+export function contactPrefill(search: string, origin: string): string {
+  const params = new URLSearchParams(search);
+  const read = (name: string) => (params.get(name) ?? "").replace(/\s+/g, " ").trim().slice(0, 150);
+  const quote = read("quote");
+  const page = params.get("page") ?? "";
+  if (quote) return quoteMessage(quote, SITE_PATH.test(page) ? `${origin}${page}` : undefined);
+  const server = read("server");
+  if (server)
+    return `I am interested in the ${server}. Please share availability and deployment details.`;
+  const service = read("service");
+  if (service) {
+    return `I would like to book the service: ${service}. Please contact me about the scope and timing.`;
+  }
+  return "";
+}
 
 /**
  * The website's own texts mention the phone, emails and address. Wherever the owner has saved a

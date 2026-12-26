@@ -22,6 +22,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { services } from "@/data/companyData";
+import { serviceQuoteHref } from "@/lib/built-in-quote";
 import { FaqSection } from "@/components/marketing/faq-section";
 import { CtaBand } from "@/components/marketing/cta-band";
 import { PartnerLogo } from "@/components/marketing/partner-logo";
@@ -160,7 +161,7 @@ export async function StorageView({ faqs }: { faqs: Faq[] }) {
 
               <div className="flex flex-col gap-3 pt-2 sm:flex-row sm:flex-wrap sm:justify-center sm:gap-4 lg:justify-start">
                 <Button asChild size="lg" className="glow-ring w-full sm:w-auto">
-                  <Link href="/contact#request">
+                  <Link href={serviceQuoteHref("storage")}>
                     Request Storage Assessment
                     <ArrowRight className="ml-2 size-4" aria-hidden="true" />
                   </Link>
@@ -522,7 +523,7 @@ export async function StorageView({ faqs }: { faqs: Faq[] }) {
       <CtaBand
         title="Ready to Modernise Your Storage?"
         text="Get a storage assessment covering capacity, performance, backup and disaster recovery — with SLA-backed support."
-        primary={{ href: "/contact#request", label: "Request Storage Assessment" }}
+        primary={{ href: serviceQuoteHref("storage"), label: "Request Storage Assessment" }}
         secondary={{ href: "/services", label: "Explore All Services" }}
         contact={contact}
       />

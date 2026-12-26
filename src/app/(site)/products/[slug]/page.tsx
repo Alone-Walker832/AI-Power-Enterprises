@@ -6,6 +6,7 @@ import { ServerGallery } from "@/components/servers/server-gallery";
 import { JsonLd } from "@/components/shared/json-ld";
 import { ProductActions } from "@/components/shop/product-actions";
 import { ProductCard } from "@/components/shop/product-card";
+import { QuoteButton } from "@/components/shop/quote-button";
 import { StockBadge } from "@/components/shop/stock-badge";
 import { breadcrumbSchema, company, siteConfig } from "@/data/companyData";
 import { getProduct, getProducts, type Product, getContact } from "@/lib/public-data";
@@ -109,7 +110,15 @@ export default async function Page({ params }: Props) {
                 <span className="text-sm font-semibold text-hero-accent">Price on request</span>
               </div>
               <ProductActions productId={product.id} path={path} stock={product.stock} />
-              <PriceNotice contact={contact} about={product.name} className="max-w-2xl" />
+              {product.stock === 0 && (
+                <QuoteButton name={product.name} path={path} className="h-12 rounded-xl px-6" />
+              )}
+              <PriceNotice
+                kind={product.stock === 0 ? "quote" : "item"}
+                contact={contact}
+                about={product.name}
+                className="max-w-2xl"
+              />
             </div>
           </div>
         </div>

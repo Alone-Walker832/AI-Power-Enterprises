@@ -34,7 +34,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { company, servicePriorities, mailtoLink } from "@/data/companyData";
-import type { Contact } from "@/lib/public-map";
+import { contactPrefill, type Contact } from "@/lib/public-map";
 import { FaqSection } from "@/components/marketing/faq-section";
 import { CtaBand } from "@/components/marketing/cta-band";
 import type { Faq } from "@/lib/public-data";
@@ -169,17 +169,10 @@ export function ContactView({ contact, faqs }: { contact: Contact; faqs: Faq[] }
   // True only when the server confirmed that the enquiry is stored.
   const [saved, setSaved] = useState(false);
 
-  // "Get a Quote" on a server page links here with ?server=<model>, "Book Service" with
-  // ?service=<name>; the message starts with it.
+  // "Request Quote / Discuss Price" links here with the item and its page; the message starts
+  // with them.
   useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    const server = params.get("server")?.slice(0, 100);
-    const service = params.get("service")?.slice(0, 100);
-    const message = server
-      ? `I am interested in the ${server}. Please share availability and deployment details.`
-      : service
-        ? `I would like to book the service: ${service}. Please contact me about the scope and timing.`
-        : "";
+    const message = contactPrefill(window.location.search, window.location.origin);
     if (!message) return;
     setForm((current) => (current.message ? current : { ...current, message }));
   }, []);

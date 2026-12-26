@@ -34,6 +34,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { slaDeliverables, slaModels, slaParameters, services, offices } from "@/data/companyData";
+import { serviceQuoteHref } from "@/lib/built-in-quote";
 import { FaqSection } from "@/components/marketing/faq-section";
 import { CtaBand } from "@/components/marketing/cta-band";
 import { PartnerLogo } from "@/components/marketing/partner-logo";
@@ -254,7 +255,7 @@ export async function SlaView({ faqs }: { faqs: Faq[] }) {
 
               <div className="flex flex-col gap-3 pt-1 sm:flex-row sm:flex-wrap sm:gap-4">
                 <Button asChild size="lg" className="glow-ring w-full sm:w-auto">
-                  <Link href="/contact#request">
+                  <Link href={serviceQuoteHref("sla")}>
                     Get SLA Consultation
                     <ArrowRight className="ml-2 size-4" aria-hidden="true" />
                   </Link>
@@ -789,7 +790,7 @@ export async function SlaView({ faqs }: { faqs: Faq[] }) {
       <CtaBand
         title="Ready to Define Your SLA?"
         text="Let's structure a support model that fits your operational criticality and budget."
-        primary={{ href: "/contact#request", label: "Request a Quote" }}
+        primary={{ href: serviceQuoteHref("sla"), label: "Request a Quote" }}
         secondary={{ href: "/services", label: "Explore All Services" }}
         contact={contact}
       />

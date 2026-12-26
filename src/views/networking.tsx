@@ -26,6 +26,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { services } from "@/data/companyData";
+import { serviceQuoteHref } from "@/lib/built-in-quote";
 import { FaqSection } from "@/components/marketing/faq-section";
 import { CtaBand } from "@/components/marketing/cta-band";
 import { PartnerLogo } from "@/components/marketing/partner-logo";
@@ -201,7 +202,7 @@ export async function NetworkingView({ faqs }: { faqs: Faq[] }) {
 
               <div className="flex flex-col gap-3 pt-2 sm:flex-row sm:flex-wrap sm:justify-center sm:gap-4 lg:justify-start">
                 <Button asChild size="lg" className="glow-ring w-full sm:w-auto">
-                  <Link href="/contact#request">
+                  <Link href={serviceQuoteHref("networking")}>
                     Request Network Assessment
                     <ArrowRight className="ml-2 size-4" aria-hidden="true" />
                   </Link>
@@ -583,7 +584,7 @@ export async function NetworkingView({ faqs }: { faqs: Faq[] }) {
       <CtaBand
         title="Ready to Build a Reliable Network?"
         text="Let's assess your cabling, switching, wireless, and security needs — with a 30-minute SLA guarantee."
-        primary={{ href: "/contact#request", label: "Request Assessment" }}
+        primary={{ href: serviceQuoteHref("networking"), label: "Request Assessment" }}
         secondary={{ href: "/services", label: "Explore All Services" }}
         contact={contact}
       />

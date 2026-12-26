@@ -25,6 +25,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { services } from "@/data/companyData";
+import { serviceQuoteHref } from "@/lib/built-in-quote";
 import { FaqSection } from "@/components/marketing/faq-section";
 import { CtaBand } from "@/components/marketing/cta-band";
 import { getContact, type Faq } from "@/lib/public-data";
@@ -202,7 +203,7 @@ export async function CctvView({ faqs }: { faqs: Faq[] }) {
 
               <div className="flex flex-col gap-3 pt-2 sm:flex-row sm:flex-wrap sm:justify-center sm:gap-4 lg:justify-start">
                 <Button asChild size="lg" className="glow-ring w-full sm:w-auto">
-                  <Link href="/contact#request">
+                  <Link href={serviceQuoteHref("cctv")}>
                     Request CCTV Survey
                     <ArrowRight className="ml-2 size-4" aria-hidden="true" />
                   </Link>
@@ -589,7 +590,7 @@ export async function CctvView({ faqs }: { faqs: Faq[] }) {
       <CtaBand
         title="Ready to Secure Your Site?"
         text="Let's design and deploy a surveillance system that covers every angle — with SLA-backed maintenance and response."
-        primary={{ href: "/contact#request", label: "Request a Survey" }}
+        primary={{ href: serviceQuoteHref("cctv"), label: "Request a Survey" }}
         secondary={{ href: "/services", label: "Explore All Services" }}
         contact={contact}
       />

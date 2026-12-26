@@ -21,6 +21,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { PremiumHero } from "@/components/sections/PremiumHero";
 import { services } from "@/data/companyData";
+import { serviceQuoteHref } from "@/lib/built-in-quote";
 import { FaqSection } from "@/components/marketing/faq-section";
 import { CtaBand } from "@/components/marketing/cta-band";
 import { PartnerLogo } from "@/components/marketing/partner-logo";
@@ -158,7 +159,7 @@ export async function DataCentreView({ faqs }: { faqs: Faq[] }) {
           actions={
             <>
               <Button asChild size="lg" className="glow-ring w-full sm:w-auto">
-                <Link href="/contact#request">
+                <Link href={serviceQuoteHref("datacenter")}>
                   Book Site Survey
                   <ArrowRight className="ml-2 size-4" aria-hidden="true" />
                 </Link>
@@ -454,7 +455,7 @@ export async function DataCentreView({ faqs }: { faqs: Faq[] }) {
       <CtaBand
         title="Ready to Build Your Data Centre?"
         text="Book a site survey with our certified engineers — and get a full design proposal with SLA-backed support."
-        primary={{ href: "/contact#request", label: "Book Site Survey" }}
+        primary={{ href: serviceQuoteHref("datacenter"), label: "Book Site Survey" }}
         secondary={{ href: "/services", label: "Explore All Services" }}
         contact={contact}
       />

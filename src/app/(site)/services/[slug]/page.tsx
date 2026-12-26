@@ -1,4 +1,4 @@
-import { CalendarCheck, CheckCircle2, Clock } from "lucide-react";
+import { CheckCircle2, Clock } from "lucide-react";
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
@@ -8,10 +8,10 @@ import { JsonLd } from "@/components/shared/json-ld";
 import { Button } from "@/components/ui/button";
 import { breadcrumbSchema, company, siteConfig } from "@/data/companyData";
 import { getContact, getServices, type PublicService } from "@/lib/public-data";
-import { bookHref } from "@/lib/public-map";
 import { pageMetadata } from "@/lib/seo";
 import { PriceNotice } from "@/components/marketing/price-notice";
 import { AddToOrder } from "@/components/orders/add-to-order";
+import { QuoteButton } from "@/components/shop/quote-button";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -71,12 +71,13 @@ export default async function Page({ params }: Props) {
       />
       <PageHero trail={trail} title={service.title} text={service.summary}>
         <div className="mt-6 flex flex-wrap items-center gap-3">
-          <Button asChild className="h-12 rounded-xl px-6 shadow-lg shadow-primary/25">
-            <Link href={bookHref(service.title)}>
-              <CalendarCheck aria-hidden="true" /> Book Service
-            </Link>
-          </Button>
-          <AddToOrder kind="service" id={service.id} path={path} />
+          <AddToOrder kind="service" id={service.id} path={path} className="rounded-xl px-6" />
+          <QuoteButton
+            name={service.title}
+            path={path}
+            variant="outline"
+            className="h-12 rounded-xl border-hero-border bg-transparent px-5 text-hero-foreground hover:bg-hero-foreground/10 hover:text-hero-foreground"
+          />
           <span className="text-sm font-semibold text-hero-accent">Price on request</span>
           {service.duration && (
             <span className="inline-flex items-center gap-1.5 text-sm text-hero-muted">
@@ -132,9 +133,18 @@ export default async function Page({ params }: Props) {
               </ul>
             </>
           )}
-          <Button asChild className="h-11 w-full rounded-xl">
-            <Link href={bookHref(service.title)}>Book Service</Link>
-          </Button>
+          <AddToOrder
+            kind="service"
+            id={service.id}
+            path={path}
+            className="h-11 w-full rounded-xl"
+          />
+          <QuoteButton
+            name={service.title}
+            path={path}
+            variant="outline"
+            className="h-11 w-full rounded-xl"
+          />
           <Button asChild variant="outline" className="h-11 w-full rounded-xl">
             <a href={contact.telHref}>Call {contact.phone}</a>
           </Button>

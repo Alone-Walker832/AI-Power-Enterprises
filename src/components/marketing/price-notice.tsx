@@ -8,6 +8,10 @@ const COPY = {
     title: "Price is discussed privately",
     text: "You can contact our team to discuss price before ordering, or place the order and our team will contact you.",
   },
+  quote: {
+    title: "Price is discussed privately",
+    text: "Contact our team to discuss price and availability and to get a quotation.",
+  },
   order: {
     title: "No payment is taken now",
     text: "Prices are discussed privately after you place the order. Our team will contact you to discuss price and payment before approval.",

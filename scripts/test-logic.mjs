@@ -22,7 +22,8 @@ import {
 import { catalogGroup, fromBuiltIn, fromRow, mergeCatalog, toRow } from "../src/lib/catalog-map.ts";
 import { allServers } from "../src/data/servers/source.ts";
 import {
-  bookHref,
+  contactPrefill,
+  quoteHref,
   contactFrom,
   localise,
   whatsappWith,
@@ -321,7 +322,28 @@ test("the chosen item survives sign-in and cannot send the visitor elsewhere", (
   assert.deepEqual(parseIntent("?intent=wishlist&qty=abc"), { action: "wishlist", quantity: 1 });
   assert.deepEqual(parseIntent("?intent=cart&qty=99999"), { action: "cart", quantity: 1000 });
   assert.equal(parseIntent("?intent=delete"), null);
-  assert.equal(bookHref("Data & Backup"), "/contact?service=Data%20%26%20Backup#request");
+});
+
+test("a quote request carries the item and its page into the contact form", () => {
+  const href = quoteHref("Data & Backup", "/services/backup");
+  assert.equal(href, "/contact?quote=Data%20%26%20Backup&page=%2Fservices%2Fbackup#request");
+  const search = href.slice(href.indexOf("?"), href.indexOf("#"));
+  const message = contactPrefill(search, "https://site.test");
+  assert.match(message, /quotation for Data & Backup\./);
+  assert.ok(message.endsWith("Page: https://site.test/services/backup"));
+});
+
+test("the contact form ignores a page that is not on this site", () => {
+  for (const page of ["//evil.test", "https://evil.test", "/a b", "javascript:alert(1)"]) {
+    const message = contactPrefill(
+      `?quote=X&page=${encodeURIComponent(page)}`,
+      "https://site.test",
+    );
+    assert.ok(!message.includes("Page:"), page);
+  }
+  assert.equal(contactPrefill("", "https://site.test"), "");
+  assert.match(contactPrefill("?server=R750", "https://site.test"), /interested in the R750/);
+  assert.match(contactPrefill("?service=CCTV", "https://site.test"), /book the service: CCTV/);
 });
 
 test("an emailed link returns only to a page of this site", () => {

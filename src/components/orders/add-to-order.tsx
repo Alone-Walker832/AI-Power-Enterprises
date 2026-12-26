@@ -1,12 +1,17 @@
 "use client";
 
-import { LoaderCircle, ShoppingCart } from "lucide-react";
+import { CalendarCheck, LoaderCircle, ShoppingCart } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useTransition } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { addItemToCart } from "@/lib/shop/actions";
 import { cn } from "@/lib/utils";
+
+const CTA = {
+  server: { label: "Add to Cart / Order Now", icon: ShoppingCart },
+  service: { label: "Book Service", icon: CalendarCheck },
+} as const;
 
 /** Adds one server or service to the cart. A visitor signs in first and comes back here. */
 export function AddToOrder({
@@ -22,6 +27,7 @@ export function AddToOrder({
 }) {
   const router = useRouter();
   const [pending, start] = useTransition();
+  const { label, icon: Icon } = CTA[kind];
 
   const add = () =>
     start(async () => {
@@ -45,17 +51,16 @@ export function AddToOrder({
   return (
     <Button
       type="button"
-      variant="outline"
-      className={cn("h-12", className)}
+      className={cn("h-12 shadow-lg shadow-primary/25", className)}
       disabled={pending}
       onClick={add}
     >
       {pending ? (
         <LoaderCircle className="animate-spin" aria-hidden="true" />
       ) : (
-        <ShoppingCart aria-hidden="true" />
+        <Icon aria-hidden="true" />
       )}
-      Add to order
+      {label}
     </Button>
   );
 }

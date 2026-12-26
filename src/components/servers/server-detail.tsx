@@ -22,7 +22,9 @@ import {
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { whatsappWith, type Contact } from "@/lib/public-map";
+import { quoteHref, quoteMessage, whatsappWith, type Contact } from "@/lib/public-map";
+import { QuoteButton } from "@/components/shop/quote-button";
+import { company } from "@/data/companyData";
 import partnerHp from "@/assets/partners/hp.jpeg";
 import partnerDell from "@/assets/partners/dell.jpeg";
 import { ServerGallery } from "@/components/servers/server-gallery";
@@ -109,6 +111,10 @@ export function ServerDetail({
   const brandBg = isHpe
     ? "bg-[#01A982]/10 border-[#01A982]/20"
     : "bg-[#007DB8]/10 border-[#007DB8]/20";
+  const path = `/servers/${server.slug}`;
+  // Only a model saved in the dashboard, and not sold out, can go into the cart.
+  const orderable = Boolean(server.id) && server.stock !== 0;
+  const chat = whatsappWith(contact, quoteMessage(server.model, `${company.website}${path}`));
 
   return (
     <>
@@ -177,39 +183,37 @@ export function ServerDetail({
 
               {/* CTA buttons */}
               <div className="flex flex-col gap-3 pt-1 sm:flex-row sm:flex-wrap">
-                <Button asChild size="lg" className="glow-ring w-full sm:w-auto">
-                  <Link href={`/contact?server=${encodeURIComponent(server.model)}`}>
-                    Get a Quote
-                    <ArrowRight className="ml-2 size-4" />
-                  </Link>
-                </Button>
+                {orderable && (
+                  <AddToOrder
+                    kind="server"
+                    id={server.id!}
+                    path={path}
+                    className="w-full sm:w-auto"
+                  />
+                )}
+                <QuoteButton
+                  name={server.model}
+                  path={path}
+                  size="lg"
+                  variant={orderable ? "outline" : "default"}
+                  className={
+                    orderable
+                      ? "h-12 w-full border-hero-border bg-transparent text-hero-foreground hover:bg-hero-foreground/10 hover:text-hero-foreground sm:w-auto"
+                      : "glow-ring h-12 w-full sm:w-auto"
+                  }
+                />
                 <Button
                   asChild
                   variant="outline"
                   size="lg"
-                  className="w-full border-hero-border text-hero-foreground hover:bg-hero-foreground/10 sm:w-auto"
+                  className="h-12 w-full border-hero-border bg-transparent text-hero-foreground hover:bg-hero-foreground/10 hover:text-hero-foreground sm:w-auto"
                 >
-                  <a
-                    href={whatsappWith(
-                      contact,
-                      `Hi, I'm interested in the ${server.model}. Please provide pricing and availability in Pakistan.`,
-                    )}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
+                  <a href={chat} target="_blank" rel="noopener noreferrer">
                     WhatsApp Enquiry
                   </a>
                 </Button>
-                {server.id && server.stock !== 0 && (
-                  <AddToOrder
-                    kind="server"
-                    id={server.id}
-                    path={`/servers/${server.slug}`}
-                    className="w-full sm:w-auto"
-                  />
-                )}
               </div>
-              <PriceNotice />
+              <PriceNotice kind={orderable ? "item" : "quote"} />
             </div>
 
             {/* Right — photos when available, otherwise the front-panel illustration */}
@@ -416,7 +420,7 @@ export function ServerDetail({
               </p>
               <div className="mt-4 space-y-2">
                 <Button asChild size="sm" className="w-full glow-ring">
-                  <Link href="/contact#request">
+                  <Link href={quoteHref(server.model, path)} prefetch={false}>
                     Request Quote
                     <ArrowRight className="ml-1.5 size-3.5" />
                   </Link>
@@ -427,7 +431,7 @@ export function ServerDetail({
                   </a>
                 </Button>
                 <Button asChild variant="ghost" size="sm" className="w-full text-xs">
-                  <a href={contact.whatsappHref} target="_blank" rel="noopener noreferrer">
+                  <a href={chat} target="_blank" rel="noopener noreferrer">
                     WhatsApp Enquiry
                   </a>
                 </Button>

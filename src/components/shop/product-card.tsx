@@ -2,6 +2,8 @@ import { Package } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import type { ProductSummary } from "@/lib/public-map";
+import { CardCartButton } from "./card-cart-button";
+import { QuoteButton } from "./quote-button";
 import { StockBadge } from "./stock-badge";
 
 export function ProductCard({
@@ -48,6 +50,19 @@ export function ProductCard({
         <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-3">
           <StockBadge stock={product.stock} />
           <span className="text-xs font-semibold text-primary">Price on request</span>
+        </div>
+        {/* Above the stretched link, so the button is pressed and not the card. */}
+        <div className="relative z-10 pt-1">
+          {product.stock === 0 ? (
+            <QuoteButton
+              name={product.name}
+              path={`/products/${product.slug}`}
+              variant="outline"
+              className="h-11 w-full rounded-xl px-2 text-xs"
+            />
+          ) : (
+            <CardCartButton productId={product.id} path={`/products/${product.slug}`} />
+          )}
         </div>
       </div>
     </article>

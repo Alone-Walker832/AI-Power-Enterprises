@@ -1,12 +1,13 @@
 "use client";
 
-import { ArrowRight, CalendarCheck, CheckCircle2, Clock } from "lucide-react";
+import { ArrowRight, CheckCircle2, Clock } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
+import { AddToOrder } from "@/components/orders/add-to-order";
 import { Button } from "@/components/ui/button";
 import type { PublicService } from "@/lib/public-data";
-import { bookHref, categoriesOf } from "@/lib/public-map";
+import { categoriesOf } from "@/lib/public-map";
 import { cn } from "@/lib/utils";
 
 function ServiceCard({ service }: { service: PublicService }) {
@@ -56,11 +57,12 @@ function ServiceCard({ service }: { service: PublicService }) {
             <span className="font-semibold text-primary">Price on request</span>
           </div>
           <div className="flex gap-2">
-            <Button asChild className="h-11 flex-1 rounded-xl">
-              <Link href={bookHref(service.title)}>
-                <CalendarCheck aria-hidden="true" /> Book Service
-              </Link>
-            </Button>
+            <AddToOrder
+              kind="service"
+              id={service.id}
+              path={href}
+              className="h-11 flex-1 rounded-xl"
+            />
             <Button asChild variant="outline" className="h-11 rounded-xl">
               <Link href={href} aria-label={`Details of ${service.title}`}>
                 Details <ArrowRight aria-hidden="true" />

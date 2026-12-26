@@ -33,6 +33,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { QuoteButton } from "@/components/shop/quote-button";
 import {
   serviceSections,
   slaDeliverables,
@@ -411,27 +412,37 @@ export function ServicesView({
             const Icon = getIcon(service.icon);
             return (
               <div key={service.slug} {...reveal({ y: 16, delay: idx * 0.04 })}>
-                <Link
-                  href={service.path}
-                  className="group flex h-full flex-col rounded-xl border border-border bg-card p-6 shadow-sm transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-lg"
-                >
+                <article className="group relative flex h-full flex-col rounded-xl border border-border bg-card p-6 shadow-sm transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-lg">
                   <span className="inline-flex size-11 items-center justify-center rounded-lg bg-primary/10 text-primary transition-all group-hover:bg-primary group-hover:text-primary-foreground">
                     <Icon className="size-5" aria-hidden="true" />
                   </span>
                   <h3 className="mt-4 font-display text-lg font-semibold group-hover:text-primary">
-                    {service.title}
+                    <Link
+                      href={service.path}
+                      className="after:absolute after:inset-0 after:rounded-xl focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-primary"
+                    >
+                      {service.title}
+                    </Link>
                   </h3>
                   <p className="mt-2 line-clamp-3 flex-1 text-sm text-muted-foreground">
                     {service.summary}
                   </p>
-                  <span className="mt-4 inline-flex items-center gap-1 text-sm font-medium text-primary">
+                  <span
+                    aria-hidden="true"
+                    className="mt-4 inline-flex items-center gap-1 text-sm font-medium text-primary"
+                  >
                     Explore
-                    <ArrowRight
-                      className="size-3.5 transition-transform group-hover:translate-x-0.5"
-                      aria-hidden="true"
-                    />
+                    <ArrowRight className="size-3.5 transition-transform group-hover:translate-x-0.5" />
                   </span>
-                </Link>
+                  <div className="relative z-10 mt-3">
+                    <QuoteButton
+                      name={service.title}
+                      path={service.path}
+                      variant="outline"
+                      className="h-11 w-full px-2 text-xs"
+                    />
+                  </div>
+                </article>
               </div>
             );
           })}

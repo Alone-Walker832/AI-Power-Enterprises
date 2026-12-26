@@ -19,7 +19,10 @@ import {
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { whatsappWith, type Contact } from "@/lib/public-map";
+import { quoteMessage, whatsappWith, type Contact } from "@/lib/public-map";
+import { AddToOrder } from "@/components/orders/add-to-order";
+import { QuoteButton } from "@/components/shop/quote-button";
+import { company } from "@/data/companyData";
 import partnerHp from "@/assets/partners/hp.jpeg";
 import partnerDell from "@/assets/partners/dell.jpeg";
 import type { StaticImageData } from "next/image";
@@ -47,10 +50,8 @@ function ServerCard({ server, index }: { server: CatalogServer; index: number })
 
   return (
     <div {...reveal({ y: 16, delay: (index % 6) * 0.04 })}>
-      <Link
-        href={`/servers/${server.slug}`}
-        className="group flex h-full flex-col rounded-2xl border border-border bg-card shadow-sm transition-all duration-200 hover:-translate-y-1.5 hover:scale-[1.025] hover:border-primary/40 hover:shadow-xl overflow-hidden"
-      >
+      {/* The model's name is the link and covers the card; the buttons sit above it. */}
+      <article className="group relative flex h-full flex-col rounded-2xl border border-border bg-card shadow-sm transition-all duration-200 hover:-translate-y-1.5 hover:scale-[1.025] hover:border-primary/40 hover:shadow-xl overflow-hidden">
         {/* Image / Brand area */}
         <div
           className={`relative flex items-center justify-between bg-gradient-to-br ${brandColor} border-b border-border/60 px-4 py-4`}
@@ -126,7 +127,12 @@ function ServerCard({ server, index }: { server: CatalogServer; index: number })
 
           {/* Model name */}
           <h3 className="font-display text-sm font-bold leading-tight text-foreground line-clamp-2 group-hover:text-primary transition-colors sm:text-base">
-            {server.model}
+            <Link
+              href={`/servers/${server.slug}`}
+              className="after:absolute after:inset-0 after:rounded-2xl focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-primary focus-visible:after:ring-inset"
+            >
+              {server.model}
+            </Link>
           </h3>
 
           {/* Description */}
@@ -168,32 +174,47 @@ function ServerCard({ server, index }: { server: CatalogServer; index: number })
           </div>
 
           {/* CTA */}
-          <div className="mt-3 flex items-center justify-between gap-2 pt-2.5 border-t border-border/50">
-            <button
-              type="button"
-              onClick={(e) => {
-                e.preventDefault();
-                e.stopPropagation();
-                window.open(
-                  whatsappWith(
-                    contact,
-                    `Hi, I'm interested in the ${server.model}. Please provide pricing and availability in Pakistan.`,
-                  ),
-                  "_blank",
-                  "noopener,noreferrer",
-                );
-              }}
-              className="inline-flex items-center gap-1 rounded-md bg-emerald-500/10 px-2 py-1 text-[10px] font-semibold text-emerald-700 dark:text-emerald-400 hover:bg-emerald-500/20 transition-colors"
-            >
-              WhatsApp
-            </button>
-            <span className="inline-flex items-center gap-1 text-xs font-semibold text-primary">
-              View Details
-              <ArrowRight className="size-3 transition-transform group-hover:translate-x-0.5" />
-            </span>
+          <div className="mt-3 space-y-2 border-t border-border/50 pt-2.5">
+            <div className="relative z-10">
+              {server.id && server.stock !== 0 ? (
+                <AddToOrder
+                  kind="server"
+                  id={server.id}
+                  path={`/servers/${server.slug}`}
+                  className="h-11 w-full text-xs"
+                />
+              ) : (
+                <QuoteButton
+                  name={server.model}
+                  path={`/servers/${server.slug}`}
+                  className="h-11 w-full px-2 text-xs"
+                />
+              )}
+            </div>
+            <div className="flex items-center justify-between gap-2">
+              <a
+                href={whatsappWith(
+                  contact,
+                  quoteMessage(server.model, `${company.website}/servers/${server.slug}`),
+                )}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={`Ask about ${server.model} on WhatsApp`}
+                className="relative z-10 inline-flex items-center gap-1 rounded-md bg-emerald-500/10 px-2 py-1.5 text-[11px] font-semibold text-emerald-700 transition-colors hover:bg-emerald-500/20 dark:text-emerald-400"
+              >
+                WhatsApp
+              </a>
+              <span
+                aria-hidden="true"
+                className="inline-flex items-center gap-1 text-xs font-semibold text-primary"
+              >
+                View Details
+                <ArrowRight className="size-3 transition-transform group-hover:translate-x-0.5" />
+              </span>
+            </div>
           </div>
         </div>
-      </Link>
+      </article>
     </div>
   );
 }
