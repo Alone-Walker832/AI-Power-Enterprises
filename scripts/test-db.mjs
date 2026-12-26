@@ -156,6 +156,18 @@ check(
   JSON.stringify(anonWrites),
 );
 
+// A foreign key without an index makes deletes and lookups read the whole table.
+const unindexed = await sql(`select c.conrelid::regclass::text || '.' || a.attname as fk
+  from pg_constraint c
+  join pg_attribute a on a.attrelid = c.conrelid and a.attnum = c.conkey[1]
+  where c.contype = 'f' and c.connamespace = 'public'::regnamespace and not exists
+    (select 1 from pg_index i where i.indrelid = c.conrelid and i.indkey[0] = c.conkey[1])`);
+check(
+  "every foreign key has an index",
+  unindexed.length === 0,
+  unindexed.map((r) => r.fk).join(", "),
+);
+
 // ── users ────────────────────────────────────────────────────────────
 for (const [name, id] of Object.entries(USERS)) {
   await db.query("insert into auth.users (id, email) values ($1, $2)", [id, `${name}@example.com`]);
@@ -1791,6 +1803,141 @@ check("master.sql runs a third time with dashboard data present", true);
       (error) => error.message,
     )) === true,
   );
+}
+
+// ── every table, against a stranger, a visitor and an admin without the code ──
+{
+  // What the public pages read. Everything else is private: a new table is private until listed.
+  const PUBLIC = new Set([
+    "blog_posts",
+    "categories",
+    "clients",
+    "faqs",
+    "page_sections",
+    "pages",
+    "partners",
+    "product_images",
+    "products",
+    "server_images",
+    "servers",
+    "services",
+    "site_settings",
+  ]);
+  const mallory = "00000000-0000-4000-8000-0000000000ff";
+  await db.query("insert into auth.users (id, email) values ($1, 'mallory@example.test')", [
+    mallory,
+  ]);
+  const stranger = {
+    role: "authenticated",
+    claims: { sub: mallory, role: "authenticated", aal: "aal2" },
+  };
+  const halfAdmin = as("admin", "aal1");
+
+  /** Like run(), but nothing it does is kept. */
+  async function probe(actor, query, params = []) {
+    await db.exec("begin");
+    try {
+      await db.query("select set_config('request.jwt.claims', $1, true)", [
+        JSON.stringify(actor.claims),
+      ]);
+      await db.exec(`set local role ${actor.role}`);
+      const result = await db.query(query, params);
+      return { rows: result.rows, count: result.affectedRows ?? 0 };
+    } catch (error) {
+      return { error: error.message, rows: [], count: 0 };
+    } finally {
+      await db.exec("rollback");
+    }
+  }
+
+  const columns = new Map();
+  for (const row of await sql(`select table_name, column_name from information_schema.columns
+    where table_schema = 'public' order by table_name, ordinal_position`)) {
+    columns.set(row.table_name, [...(columns.get(row.table_name) ?? []), row.column_name]);
+  }
+  const empty = [];
+  for (const [table, names] of columns) {
+    const first = names[0];
+    const owned = names.includes("user_id");
+    // Rows that are not the caller's own.
+    const others = (id) => (owned ? ` where user_id is distinct from '${id}'` : "");
+    const total = (await db.query(`select count(*)::int as n from public.${table}`)).rows[0].n;
+
+    for (const [who, actor, id] of [
+      ["a visitor", visitor, null],
+      ["another customer", stranger, mallory],
+      ["an admin without the code", halfAdmin, USERS.admin],
+    ]) {
+      // A customer's new account has rows of its own (profile, role).
+      const mine =
+        id && owned ? others(id) : id && table === "profiles" ? ` where id <> '${id}'` : "";
+      if (!PUBLIC.has(table)) {
+        const seen = await probe(actor, `select count(*)::int as n from public.${table}${mine}`);
+        check(
+          `${table}: ${who} reads nothing`,
+          Boolean(seen.error) || seen.rows[0].n === 0,
+          `sees ${seen.rows[0]?.n}`,
+        );
+      } else if (names.includes("status")) {
+        const seen = await probe(
+          actor,
+          `select count(*)::int as n from public.${table} where status::text <> 'published'`,
+        );
+        const hidden = table === "categories" ? true : Boolean(seen.error) || seen.rows[0].n === 0;
+        check(`${table}: ${who} sees no drafts`, hidden, `sees ${seen.rows[0]?.n}`);
+      }
+      // Without a filter, so that only the rules for changing apply: no more than the caller's
+      // own rows may be touched.
+      const key = owned ? "user_id" : table === "profiles" ? "id" : null;
+      const own =
+        id && key
+          ? (
+              await db.query(`select count(*)::int as n from public.${table} where ${key} = $1`, [
+                id,
+              ])
+            ).rows[0].n
+          : 0;
+      const changed = await probe(actor, `update public.${table} set ${first} = ${first}`);
+      check(
+        `${table}: ${who} changes nothing of others`,
+        changed.count <= own,
+        `${changed.count} rows`,
+      );
+      const removed = await probe(actor, `delete from public.${table}`);
+      check(
+        `${table}: ${who} deletes nothing of others`,
+        removed.count <= own,
+        `${removed.count} rows`,
+      );
+
+      // Planting a copy of someone else's row. A visitor may send a contact request.
+      if (total && !(table === "contact_requests")) {
+        const row = (
+          await db.query(
+            `select to_jsonb(t) as j from public.${table} t${id ? others(id) : ""} limit 1`,
+          )
+        ).rows[0]?.j;
+        if (row && !(table === "profiles" && row.id === id)) {
+          if (names.includes("id") && typeof row.id === "string" && table !== "profiles")
+            row.id = crypto.randomUUID();
+          const planted = await probe(
+            actor,
+            `insert into public.${table} overriding system value
+            select * from jsonb_populate_record(null::public.${table}, $1::jsonb)`,
+            [JSON.stringify(row)],
+          );
+          // A "duplicate key" answer would mean the security rules had let the row through.
+          check(
+            `${table}: ${who} cannot insert another's row`,
+            (Boolean(planted.error) && !/duplicate key/.test(planted.error)) || planted.count === 0,
+            planted.error ?? "inserted",
+          );
+        }
+      }
+    }
+    if (!total && !PUBLIC.has(table)) empty.push(table);
+  }
+  check("every private table had rows to hide", empty.length === 0, `empty: ${empty.join(", ")}`);
 }
 
 console.log(`${passed} checks passed, ${failures.length} failed`);

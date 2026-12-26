@@ -56,12 +56,15 @@ export default function ErrorPage({ error, reset }: { error: Error; reset: () =>
           >
             Go home
           </Link>
-          <button
-            onClick={handleCopyError}
-            className="inline-flex items-center rounded-xl border border-input bg-background px-6 py-2.5 text-sm font-medium text-foreground transition-all hover:bg-accent hover:scale-105"
-          >
-            {copied ? "✓ Copied" : "Copy details"}
-          </button>
+          {/* A stack trace is for developers only: visitors never get it. */}
+          {process.env.NODE_ENV !== "production" && (
+            <button
+              onClick={handleCopyError}
+              className="inline-flex items-center rounded-xl border border-input bg-background px-6 py-2.5 text-sm font-medium text-foreground transition-all hover:bg-accent hover:scale-105"
+            >
+              {copied ? "✓ Copied" : "Copy details"}
+            </button>
+          )}
         </div>
       </div>
     </div>

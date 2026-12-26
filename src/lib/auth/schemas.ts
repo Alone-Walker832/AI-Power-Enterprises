@@ -73,15 +73,7 @@ export function fieldErrors(error: z.ZodError): FieldErrors {
   return errors;
 }
 
-/** What a form action returns. Passwords and codes are never echoed back. */
-export interface FormState {
-  status: "idle" | "error" | "success";
-  message?: string;
-  errors?: FieldErrors;
-  values?: Partial<Record<string, string>>;
-}
-
-export const IDLE: FormState = { status: "idle" };
+export { IDLE, type FormState } from "./form-state.ts";
 
 export const formText = (data: FormData, name: string) => {
   const value = data.get(name);

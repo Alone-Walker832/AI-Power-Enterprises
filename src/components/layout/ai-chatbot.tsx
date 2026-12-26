@@ -72,6 +72,16 @@ export function AIChatbot({ contact }: { contact: Contact }) {
   const [hasInteracted, setHasInteracted] = useState(false);
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const windowRef = useRef<HTMLDivElement>(null);
+  const openerRef = useRef<HTMLButtonElement>(null);
+  const wasOpen = useRef(false);
+
+  // Keyboard users land in the window when it opens and back on its button when it closes.
+  useEffect(() => {
+    if (open) windowRef.current?.focus();
+    else if (wasOpen.current) openerRef.current?.focus();
+    wasOpen.current = open;
+  }, [open]);
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -143,8 +153,9 @@ export function AIChatbot({ contact }: { contact: Contact }) {
       {/* ─── Floating Trigger Button ─── */}
       {!open && (
         <Button
+          ref={openerRef}
           onClick={() => setOpen(true)}
-          aria-label="Open AI Assistant"
+          aria-label="Ask AI Assistant"
           className="group fixed bottom-[5.75rem] right-6 z-40 flex h-12 min-h-[48px] w-12 items-center gap-2.5 rounded-full sm:w-auto border border-primary/30 bg-gradient-to-r from-primary to-primary/90 px-0 font-sans sm:px-4 text-xs font-bold text-primary-foreground shadow-lg shadow-primary/30 transition-all duration-300 hover:-translate-y-1 hover:scale-105 hover:shadow-xl hover:shadow-primary/40 active:scale-95"
         >
           <div className="relative flex items-center justify-center">
@@ -163,8 +174,13 @@ export function AIChatbot({ contact }: { contact: Contact }) {
       {/* ─── Chat Widget Window ─── */}
       {open && (
         <div
+          ref={windowRef}
           role="dialog"
           aria-label="AI Assistant Window"
+          tabIndex={-1}
+          onKeyDown={(event) => {
+            if (event.key === "Escape") setOpen(false);
+          }}
           className="fixed bottom-[5.75rem] right-6 z-50 w-[min(22rem,calc(100vw-2rem))] h-[min(32rem,85svh)] animate-in fade-in slide-in-from-bottom-4 duration-300"
         >
           <div className="relative h-full w-full rounded-2xl p-[2px] bg-gradient-to-r from-primary via-purple-500 to-primary bg-[length:300%_300%] animate-border-spin">
@@ -204,6 +220,7 @@ export function AIChatbot({ contact }: { contact: Contact }) {
                     onClick={handleReset}
                     className="size-8 rounded-lg text-muted-foreground transition-all hover:bg-primary/10 hover:text-primary"
                     title="Reset Conversation"
+                    aria-label="Reset conversation"
                   >
                     <RefreshCw className="size-4" />
                   </Button>
@@ -213,6 +230,7 @@ export function AIChatbot({ contact }: { contact: Contact }) {
                     onClick={() => setOpen(false)}
                     className="size-8 rounded-lg text-muted-foreground transition-all hover:bg-destructive/10 hover:text-destructive"
                     title="Close Chat"
+                    aria-label="Close chat"
                   >
                     <X className="size-4" />
                   </Button>
@@ -221,7 +239,7 @@ export function AIChatbot({ contact }: { contact: Contact }) {
 
               {/* Messages */}
               <ScrollArea className="flex-1 px-4 py-3 [&>div]:block">
-                <div className="space-y-3">
+                <div className="space-y-3" role="log" aria-live="polite">
                   {messages.map((message) => (
                     <div
                       key={message.id}
@@ -263,9 +281,7 @@ export function AIChatbot({ contact }: { contact: Contact }) {
                         </div>
                       )}
 
-                      <span className="px-1 text-[10px] text-muted-foreground/50">
-                        {message.time}
-                      </span>
+                      <span className="px-1 text-[10px] text-muted-foreground">{message.time}</span>
                     </div>
                   ))}
 
@@ -317,11 +333,13 @@ export function AIChatbot({ contact }: { contact: Contact }) {
                       onChange={(e) => setInputValue(e.target.value.slice(0, 500))}
                       maxLength={500}
                       placeholder="Ask a question..."
+                      aria-label="Your question"
                       className="flex-1 rounded-full border border-primary/20 bg-background px-4 py-2 text-sm text-foreground outline-none transition-all placeholder:text-muted-foreground/60 focus:border-primary focus:ring-2 focus:ring-primary/20"
                     />
                     <Button
                       type="submit"
                       size="icon"
+                      aria-label="Send"
                       disabled={!inputValue.trim() || isTyping}
                       className="size-9 shrink-0 rounded-full bg-primary text-primary-foreground shadow-lg shadow-primary/30 transition-all hover:scale-105 hover:shadow-primary/40 active:scale-95 disabled:opacity-50"
                     >

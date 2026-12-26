@@ -51,7 +51,7 @@ function ServerCard({ server, index }: { server: CatalogServer; index: number })
   return (
     <div {...reveal({ y: 16, delay: (index % 6) * 0.04 })}>
       {/* The model's name is the link and covers the card; the buttons sit above it. */}
-      <article className="group relative flex h-full flex-col rounded-2xl border border-border bg-card shadow-sm transition-all duration-200 hover:-translate-y-1.5 hover:scale-[1.025] hover:border-primary/40 hover:shadow-xl overflow-hidden">
+      <article className="defer-card group relative flex h-full flex-col rounded-2xl border border-border bg-card shadow-sm transition-all duration-200 hover:-translate-y-1.5 hover:scale-[1.025] hover:border-primary/40 hover:shadow-xl overflow-hidden">
         {/* Image / Brand area */}
         <div
           className={`relative flex items-center justify-between bg-gradient-to-br ${brandColor} border-b border-border/60 px-4 py-4`}
@@ -586,7 +586,7 @@ export function ServerCatalog({
               />
 
               {/* Generation timeline indicator */}
-              <div className="mb-6 flex items-center gap-0 overflow-x-auto pb-1">
+              <div className="mb-6 flex flex-wrap items-center gap-y-2">
                 {hpeServers.map((s, i) => (
                   <div key={s.slug} className="flex items-center shrink-0">
                     <div className="rounded-full bg-[#01A982]/10 border border-[#01A982]/30 px-3 py-1 text-[10px] font-bold text-[#00755A] dark:text-[#01A982]">

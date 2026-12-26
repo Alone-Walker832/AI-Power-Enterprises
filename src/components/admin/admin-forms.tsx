@@ -21,7 +21,7 @@ import {
   SubmitButton,
 } from "@/components/auth/form-parts";
 import { Button } from "@/components/ui/button";
-import { IDLE } from "@/lib/auth/schemas";
+import { IDLE } from "@/lib/auth/form-state";
 
 export function AdminLoginForm() {
   const [state, action] = useActionState(adminLogin, IDLE);

@@ -1,5 +1,7 @@
 import { z } from "zod";
 import { systemPrompt } from "@/lib/assistant.server";
+import { clientIp } from "@/lib/auth/client-ip";
+import { throttle } from "@/lib/auth/throttle";
 import { createRateLimiter, isCrossOrigin } from "@/lib/request-guard";
 
 const bodySchema = z.object({
@@ -19,11 +21,25 @@ export async function POST(request: Request): Promise<Response> {
   if (isCrossOrigin(request)) return reply(null, 403);
   if (isRateLimited(request)) return reply(null, 429);
 
-  const parsed = bodySchema.safeParse(await request.json().catch(() => null));
+  const raw = await request.text();
+  if (raw.length > 20_000) return reply(null, 413);
+  let body: unknown;
+  try {
+    body = JSON.parse(raw);
+  } catch {
+    return reply(null, 400);
+  }
+  const parsed = bodySchema.safeParse(body);
   if (!parsed.success) return reply(null, 400);
 
   const apiKey = process.env["GEMINI_API_KEY"];
   if (!apiKey) return reply(null);
+  // The limit above is per server instance. These two are shared, and protect the AI quota.
+  const limited = await throttle([
+    { scope: "chat:ip", subject: clientIp(request.headers), max: 30, windowSeconds: 600 },
+    { scope: "chat:all", subject: "site", max: 1500, windowSeconds: 86_400 },
+  ]);
+  if (limited) return reply(null, 429);
   const model = process.env["GEMINI_MODEL"] || "gemini-3.8-flash";
 
   try {

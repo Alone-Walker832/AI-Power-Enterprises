@@ -12,7 +12,7 @@ import {
   resetPassword,
   signup,
 } from "@/app/(auth)/actions";
-import { IDLE, type FormState } from "@/lib/auth/schemas";
+import { IDLE, type FormState } from "@/lib/auth/form-state";
 import { CodeField, Field, FormAlert, PasswordField, SubmitButton } from "./form-parts";
 
 const LINK = "font-semibold text-primary hover:underline";

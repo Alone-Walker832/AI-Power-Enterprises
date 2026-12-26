@@ -4,7 +4,7 @@ import { Banknote, Building2, Smartphone, Truck, type LucideIcon } from "lucide-
 import { useActionState } from "react";
 import { Field, FormAlert, SubmitButton } from "@/components/auth/form-parts";
 import { PAYMENT_METHODS, type PaymentMethod } from "@/lib/admin/order-status";
-import { IDLE } from "@/lib/auth/schemas";
+import { IDLE } from "@/lib/auth/form-state";
 import { placeOrder } from "@/lib/orders/actions";
 import { PAYMENT_LABELS } from "@/lib/orders/shared";
 

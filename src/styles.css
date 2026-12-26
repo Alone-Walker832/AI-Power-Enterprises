@@ -926,3 +926,14 @@
     background: #fff !important;
   }
 }
+
+/* Off-screen cards and sections are laid out only when they come near the screen. The size is a
+   placeholder until then; the browser remembers the real one. */
+.defer-card {
+  content-visibility: auto;
+  contain-intrinsic-block-size: auto 420px;
+}
+.defer-sections > section {
+  content-visibility: auto;
+  contain-intrinsic-block-size: auto 640px;
+}

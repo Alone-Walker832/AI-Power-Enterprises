@@ -98,11 +98,10 @@ const BrandMark = memo(function BrandMark() {
     <Link
       href="/"
       className="group flex items-center gap-2 sm:gap-3 transition-all hover:scale-[1.02] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 rounded-lg"
-      aria-label="AI Power Enterprises home"
     >
       <Image
         src={logo}
-        alt="AI Power Enterprises Logo"
+        alt=""
         className="h-9 w-auto object-contain sm:h-11 lg:h-12"
         width={48}
         height={48}
@@ -511,7 +510,7 @@ export function Navbar({
 
             <SheetContent
               side="right"
-              className="w-full max-w-sm border-l border-border/50 bg-background/95 p-0 shadow-2xl backdrop-blur-xl data-[state=open]:animate-in data-[state=open]:slide-in-from-right data-[state=closed]:animate-out data-[state=closed]:slide-out-to-right"
+              className="w-full max-w-sm [&>button]:hidden border-l border-border/50 bg-background/95 p-0 shadow-2xl backdrop-blur-xl data-[state=open]:animate-in data-[state=open]:slide-in-from-right data-[state=closed]:animate-out data-[state=closed]:slide-out-to-right"
             >
               <div className="flex h-full flex-col p-5">
                 <div className="flex items-center justify-between border-b border-border/50 pb-3">

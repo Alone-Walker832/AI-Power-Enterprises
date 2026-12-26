@@ -21,7 +21,6 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { clientCategories, offices, type ClientCategory } from "@/data/companyData";
 import { FaqSection } from "@/components/marketing/faq-section";
@@ -284,26 +283,27 @@ export function ClientsView({
           </p>
 
           <div className="mt-6 flex flex-col gap-4 sm:mt-8 lg:flex-row lg:items-center lg:justify-between">
-            <Tabs
-              value={category}
-              onValueChange={(v) => setCategory(v as ClientCategory)}
-              className="w-full lg:w-auto"
+            <div
+              role="group"
+              aria-label="Client category"
+              className="flex w-full flex-wrap justify-center gap-2 sm:justify-start lg:w-auto"
             >
-              <TabsList className="flex h-auto flex-wrap justify-center gap-2 bg-transparent p-0 sm:justify-start">
-                {counts.map((tab) => (
-                  <TabsTrigger
-                    key={tab.id}
-                    value={tab.id}
-                    className="group rounded-full border border-border px-3 py-2 text-xs transition-all data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-md sm:px-4 sm:text-sm"
-                  >
-                    {tab.label}
-                    <span className="ml-1.5 rounded-full bg-muted/50 px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground group-data-[state=active]:bg-black/20 group-data-[state=active]:text-primary-foreground dark:group-data-[state=active]:bg-white/30">
-                      {tab.count}
-                    </span>
-                  </TabsTrigger>
-                ))}
-              </TabsList>
-            </Tabs>
+              {counts.map((tab) => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  aria-pressed={category === tab.id}
+                  data-state={category === tab.id ? "active" : "inactive"}
+                  onClick={() => setCategory(tab.id as ClientCategory)}
+                  className="group inline-flex items-center justify-center font-medium whitespace-nowrap focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none rounded-full border border-border px-3 py-2 text-xs transition-all data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-md sm:px-4 sm:text-sm"
+                >
+                  {tab.label}
+                  <span className="ml-1.5 rounded-full bg-muted/50 px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground group-data-[state=active]:bg-black/20 group-data-[state=active]:text-primary-foreground dark:group-data-[state=active]:bg-white/30">
+                    {tab.count}
+                  </span>
+                </button>
+              ))}
+            </div>
 
             <div className="relative w-full lg:max-w-xs">
               <Search

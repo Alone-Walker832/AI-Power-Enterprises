@@ -2,7 +2,7 @@
   {
     "path": "/",
     "priority": 1,
-    "lastModified": "2026-12-25"
+    "lastModified": "2026-12-26"
   },
   {
     "path": "/services",
@@ -57,6 +57,6 @@
   {
     "path": "/clients",
     "priority": 0.7,
-    "lastModified": "2026-12-25"
+    "lastModified": "2026-12-26"
   }
 ]

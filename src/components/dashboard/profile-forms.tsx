@@ -5,7 +5,7 @@ import { useActionState, useEffect } from "react";
 import { toast } from "sonner";
 import { saveAddress, updateProfile } from "@/app/dashboard/actions";
 import { Field, FormAlert, SubmitButton } from "@/components/auth/form-parts";
-import { IDLE, type FormState } from "@/lib/auth/schemas";
+import { IDLE, type FormState } from "@/lib/auth/form-state";
 
 type Values = Partial<Record<string, string>>;
 

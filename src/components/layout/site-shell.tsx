@@ -1,3 +1,4 @@
+import Script from "next/script";
 import type { ReactNode } from "react";
 import { TopHeader } from "@/components/TopHeader";
 import { ClientShell } from "@/components/layout/client-shell";
@@ -5,7 +6,9 @@ import { Footer } from "@/components/layout/footer";
 import { Navbar } from "@/components/layout/navbar";
 import { JsonLd } from "@/components/shared/json-ld";
 import {
+  company,
   localBusinessSchema,
+  offices,
   organizationKnowsAbout,
   organizationOfferCatalog,
   organizationSchema,
@@ -17,6 +20,18 @@ import { isAuthConfigured } from "@/lib/auth/config";
 import { BUILT_IN_CONTACT } from "@/lib/built-in-contact";
 import { getContact, getPosts, getProducts } from "@/lib/public-data";
 import type { Contact } from "@/lib/public-map";
+
+// Google Analytics renders only when an ID is configured. VITE_GA_ID is the earlier name.
+const gaId = process.env["NEXT_PUBLIC_GA_ID"] ?? process.env["VITE_GA_ID"];
+
+// The regional offices. Only their cities are known, so nothing else is stated about them.
+const regionalOffices = offices
+  .filter((office) => office.role !== offices[0]!.role)
+  .map((office) => ({
+    "@type": "Place",
+    name: `${company.name} ${office.city} office`,
+    address: { "@type": "PostalAddress", addressLocality: office.city, addressCountry: "PK" },
+  }));
 
 // One site-wide graph: Organization, WebSite and LocalBusiness, each declared once. Phone, email,
 // address and hours are the ones saved in Settings, where the owner has saved any.
@@ -37,6 +52,7 @@ function siteGraph(contact: Contact) {
         hasOfferCatalog: organizationOfferCatalog,
         address,
         geo,
+        location: regionalOffices,
         contactPoint: organizationSchema.contactPoint.map((point) => ({
           ...point,
           telephone: point.contactType === "technical support" ? contact.whatsapp : contact.phone,
@@ -80,6 +96,14 @@ export async function SiteShell({ children }: { children: ReactNode }) {
   return (
     <>
       <JsonLd data={[siteGraph(contact)]} />
+      {gaId && /^G-[A-Z0-9]+$/.test(gaId) && (
+        <>
+          <Script src={`https://www.googletagmanager.com/gtag/js?id=${gaId}`} />
+          <Script id="ga-init">
+            {`window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','${gaId}');`}
+          </Script>
+        </>
+      )}
       <div className="scroll-progress" aria-hidden="true" />
       <div className="relative flex min-h-screen flex-col">
         <TopHeader contact={contact} />

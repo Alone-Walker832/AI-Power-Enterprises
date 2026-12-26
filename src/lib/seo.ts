@@ -15,11 +15,20 @@ type PageSeo = {
   imageAlt: string;
 };
 
+/** Search engines cut a long description off, so it is cut at a word here instead. */
+export function clip(text: string, max = 170) {
+  const clean = text.replace(/\s+/g, " ").trim();
+  if (clean.length <= max) return clean;
+  const cut = clean.slice(0, max - 1).replace(/\s+\S*$/, "");
+  return `${cut.replace(/[\s,;:.–—-]+$/, "")}…`;
+}
+
 /**
  * Complete head metadata for an indexable page. Next.js replaces nested objects
  * (openGraph, twitter) instead of merging them, so every field is set here.
  */
-export function pageMetadata({ path, title, description, keywords, imageAlt }: PageSeo): Metadata {
+export function pageMetadata({ path, title, keywords, imageAlt, ...page }: PageSeo): Metadata {
+  const description = clip(page.description);
   const url = `${siteConfig.url}${path}`;
 
   return {

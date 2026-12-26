@@ -446,7 +446,7 @@ export async function SlaView({ faqs }: { faqs: Faq[] }) {
                   <div className="flex items-start gap-2 rounded-lg bg-primary/10 px-3 py-2">
                     <Check className="mt-0.5 size-3.5 shrink-0 text-primary" aria-hidden="true" />
                     <div className="min-w-0">
-                      <p className="text-[10px] font-semibold uppercase tracking-wider text-primary/70">
+                      <p className="text-[10px] font-semibold uppercase tracking-wider text-primary">
                         SLA
                       </p>
                       <p className="text-xs font-medium text-primary">{row.sla}</p>

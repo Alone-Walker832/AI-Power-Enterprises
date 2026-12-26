@@ -4,7 +4,7 @@ import { useActionState, useEffect, useRef } from "react";
 import { toast } from "sonner";
 import { createTicket, replyToOwnTicket } from "@/app/dashboard/actions";
 import { Field, FormAlert, SubmitButton } from "@/components/auth/form-parts";
-import { IDLE } from "@/lib/auth/schemas";
+import { IDLE } from "@/lib/auth/form-state";
 import { PRIORITY_LABELS, TICKET_PRIORITIES } from "@/lib/dashboard/shared";
 
 const CONTROL =

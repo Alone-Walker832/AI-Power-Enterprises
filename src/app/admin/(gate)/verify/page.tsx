@@ -15,12 +15,15 @@ export default async function Page() {
           <Link
             href={adminHref(path, "recovery")}
             prefetch={false}
-            className="font-semibold text-primary hover:underline"
+            className="inline-flex min-h-6 items-center font-semibold text-primary hover:underline"
           >
             Use a recovery code
           </Link>
           <form action={adminSignOut}>
-            <button type="submit" className="hover:text-foreground hover:underline">
+            <button
+              type="submit"
+              className="inline-flex min-h-6 items-center hover:text-foreground hover:underline"
+            >
               Sign in as someone else
             </button>
           </form>

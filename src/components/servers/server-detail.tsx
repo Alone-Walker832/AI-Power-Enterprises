@@ -1,5 +1,3 @@
-"use client";
-
 import Link from "next/link";
 import Image from "next/image";
 import { type ElementType } from "react";
@@ -20,6 +18,7 @@ import {
   Calendar,
   Settings,
 } from "lucide-react";
+import { Breadcrumbs } from "@/components/content/page-hero";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { quoteHref, quoteMessage, whatsappWith, type Contact } from "@/lib/public-map";
@@ -123,18 +122,15 @@ export function ServerDetail({
       <section className="relative overflow-hidden bg-gradient-to-br from-hero via-hero/95 to-hero/80 py-8 sm:py-10">
         <div className="grid-pattern absolute inset-0 opacity-20" aria-hidden="true" />
         <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          {/* Breadcrumb */}
-          <nav className="mb-4 flex items-center gap-1.5 text-xs text-hero-muted">
-            <Link href="/" className="hover:text-hero-accent transition-colors">
-              Home
-            </Link>
-            <span>/</span>
-            <Link href="/servers" className="hover:text-hero-accent transition-colors">
-              Servers
-            </Link>
-            <span>/</span>
-            <span className="text-hero-foreground font-medium">{server.shortModel}</span>
-          </nav>
+          <div className="mb-4">
+            <Breadcrumbs
+              trail={[
+                { name: "Home", url: "/" },
+                { name: "Servers", url: "/servers" },
+                { name: server.shortModel, url: path },
+              ]}
+            />
+          </div>
 
           <div className="grid items-center gap-8 lg:grid-cols-2 lg:gap-12">
             <div className="space-y-4">

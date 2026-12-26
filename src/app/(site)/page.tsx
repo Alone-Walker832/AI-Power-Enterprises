@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Script from "next/script";
 import { JsonLd } from "@/components/shared/json-ld";
 import {
   HOME_PAGE_SCHEMA,
@@ -29,9 +28,6 @@ export const metadata: Metadata = pageMetadata({
   keywords: PAGE_KEYWORDS,
   imageAlt: `${company.name} — Enterprise IT Infrastructure & Managed Services`,
 });
-
-// Google Analytics renders only when an ID is configured. VITE_GA_ID is the earlier name.
-const gaId = process.env["NEXT_PUBLIC_GA_ID"] ?? process.env["VITE_GA_ID"];
 
 /** The sections read from the dashboard, or null while the owner keeps the built-in home page. */
 async function databaseSections() {
@@ -65,15 +61,11 @@ export default async function Page() {
   return (
     <>
       <JsonLd data={[HOME_PAGE_SCHEMA, faqs.length ? faqPageSchema(faqs) : null]} />
-      <HomeView database={await databaseSections()} faqs={faqs} />
-      {gaId && /^G-[A-Z0-9]+$/.test(gaId) && (
-        <>
-          <Script src={`https://www.googletagmanager.com/gtag/js?id=${gaId}`} />
-          <Script id="ga-init">
-            {`window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','${gaId}');`}
-          </Script>
-        </>
-      )}
+      <HomeView
+        database={await databaseSections()}
+        builtInServices={(await getServices()) === null}
+        faqs={faqs}
+      />
     </>
   );
 }

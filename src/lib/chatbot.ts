@@ -19,6 +19,24 @@ const keywordMatrix: {
   response: string;
   actions?: BotAction[];
 }[] = [
+  // ── Own orders and account ───────────────────────────────────────
+  {
+    keys: [
+      "order status",
+      "my order",
+      "track order",
+      "track my order",
+      "delivery status",
+      "my invoice",
+      "invoice",
+      "my ticket",
+      "ticket status",
+      "my license",
+    ],
+    response: `I cannot see orders, invoices or tickets. Sign in and open My account to see their current status, or contact our team with your order number.`,
+    actions: [callAction, waAction],
+  },
+
   // ── SLA / Contracts ──────────────────────────────────────────────
   {
     keys: [
@@ -202,7 +220,7 @@ const keywordMatrix: {
       "plan",
       "budget",
     ],
-    response: `Pricing depends on your infrastructure scope, coverage window, and site count. The quickest way to get a tailored quote is to reach us directly — our team typically turns around proposals within 24 hours.`,
+    response: `We do not publish prices: they are discussed privately. Pricing depends on your infrastructure scope, coverage window, and site count. The quickest way to get a tailored quote is to reach us directly — our team typically turns around proposals within 24 hours.`,
     actions: [callAction, waAction],
   },
 

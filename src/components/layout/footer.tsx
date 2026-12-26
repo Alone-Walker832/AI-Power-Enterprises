@@ -1,5 +1,3 @@
-"use client";
-
 import Link from "next/link";
 import Image from "next/image";
 import {
@@ -114,14 +112,10 @@ export function Footer({
           {/* ─── Column 1: Brand ─── */}
           <div className="flex flex-col items-center text-center sm:col-span-2 lg:col-span-4 lg:items-start lg:text-left">
             {/* Logo + name */}
-            <Link
-              href="/"
-              className="group flex items-center gap-3"
-              aria-label="AI Power Enterprises — Home"
-            >
+            <Link href="/" className="group flex items-center gap-3">
               <Image
                 src={logo}
-                alt="AI Power Enterprises logo"
+                alt=""
                 className="h-11 w-auto object-contain transition-transform group-hover:scale-105"
                 width={44}
                 height={44}

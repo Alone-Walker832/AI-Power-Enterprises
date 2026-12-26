@@ -30,7 +30,7 @@ export function ProductFilters({
       <input
         type="checkbox"
         id="product-filters"
-        className="peer sr-only"
+        className="peer sr-only md:hidden"
         defaultChecked={Boolean(query.category)}
       />
       <div className="flex gap-2">

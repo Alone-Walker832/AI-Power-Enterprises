@@ -18,19 +18,22 @@ const csp = [
   `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}${analytics ? " https://www.googletagmanager.com" : ""}`,
   "style-src 'self' 'unsafe-inline'",
   "font-src 'self' data:",
-  `img-src 'self' data: blob: https:${supabase?.protocol === "http:" ? ` ${supabase.origin}` : ""}`,
-  `connect-src 'self'${supabase ? ` ${supabase.origin}` : ""}${analytics ? " https://*.google-analytics.com https://*.googletagmanager.com" : ""}`,
+  // Pictures come from the site itself and from this project's storage, nowhere else.
+  `img-src 'self' data: blob:${supabase ? ` ${supabase.origin}` : ""}${analytics ? " https://*.google-analytics.com https://*.googletagmanager.com" : ""}`,
+  `connect-src 'self'${supabase ? ` ${supabase.origin}` : ""}${analytics ? " https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com" : ""}`,
   "frame-src https://maps.google.com https://www.google.com",
   "frame-ancestors 'none'",
   "base-uri 'self'",
   "form-action 'self'",
   "object-src 'none'",
+  ...(supabase?.protocol === "https:" ? ["upgrade-insecure-requests"] : []),
 ].join("; ");
 
 const securityHeaders = [
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "X-Frame-Options", value: "DENY" },
-  { key: "X-XSS-Protection", value: "1; mode=block" },
+  { key: "X-XSS-Protection", value: "0" },
+  { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
   {
     key: "Permissions-Policy",

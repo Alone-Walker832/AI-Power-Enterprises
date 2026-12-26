@@ -15,7 +15,7 @@ Audit: [AUDIT_REPORT.md](AUDIT_REPORT.md) · Last updated: 26 December 2026
 | 5+ | Premium redesign and Phase 5 follow-up | **Built on `phase-5-premium` (from `phase-5-public`); not yet tried against the real Supabase project** |
 | 6 | Orders and commerce | **Built on `phase-6-orders` (from `phase-5-premium`); not yet tried against the real Supabase project** |
 | 7 | Client dashboard and support | **Built on `phase-7-support` (from `phase-6-orders`); not yet tried against the real Supabase project** |
-| 8 | SEO, performance, security review, launch | Not started |
+| 8 | SEO, performance, security review, launch | **Built on `phase-8-launch` (from `phase-7-support`); not yet tried against the real Supabase project or on Vercel** |
 
 No phase starts until the previous one is approved.
 
@@ -45,6 +45,7 @@ No phase starts until the previous one is approved.
 - [ ] TODO: the home page CCTV slide is a promotional graphic with its own text; replace with a real photo if one exists.
 - [ ] TODO: Easypaisa, JazzCash and bank account details (before Phase 6).
 - [ ] TODO: the Karachi address reads "Plot No. ZCC KECHSU"; confirm the spelling before launch.
+- [ ] TODO: claims in the page text and chat answers: "100+ Skilled IT Professionals", "Fluke-certified", "TIA-942", proposals within 24 hours, 4 working hours onsite, government clients, certified partnerships and partner logos, named escalation contacts, air-gapped or immutable backups.
 - [ ] TODO: whether invoices need tax details (registration numbers, sales tax). None are printed today.
 - [ ] TODO: sender address for sign-in emails (SMTP) and the Google account that owns the OAuth client.
 
@@ -424,6 +425,167 @@ where tablename = 'invoices' and policyname = 'invoices_read';   -- mentions dra
 ## Phase 8 — SEO, performance, security review, launch
 
 **Deliverables:** SEO/AEO/GEO review, dynamic metadata, sitemap, breadcrumbs, FAQ, Organization, LocalBusiness and Service JSON-LD; Core Web Vitals; accessibility and responsive testing; RLS tests, headers, CSP for Supabase, Maps and Analytics, input validation, dependency audit; chatbot tuning; backup and rollback guide.
-**Migration:** `0015_hardening.sql`.
+**Migration:** `0015_hardening.sql` (indexes on 22 foreign keys; no rows inserted).
 **Acceptance:** results reported with measured numbers. No promise of zero risk or a fixed search ranking.
 **Manual:** verify Google Business Profile at business.google.com (same name, address, phone as the site); submit sitemap in Search Console; point the domain if needed; final approval.
+
+### Phase 8 result
+
+**SEO.** Every public page has one H1, its own title, description, canonical address and share cards. Long server descriptions are shortened for search results. Home links to service sections no longer break when services come from the dashboard. Analytics, when an ID is set, now loads on every public page instead of the home page only. The sitemap lists published pages only; drafts, account and admin pages are never in it. Built-in server pages stay listed in every mode that shows them.
+
+**Structured data.** Organization, WebSite and LocalBusiness appear once per page, with BreadcrumbList, Service, Product, BlogPosting and FAQPage where they apply.
+- Only Karachi is a LocalBusiness. Islamabad and Lahore are listed as places by city name, because no address or phone is known.
+- Products carry no price or offer, so Google does not show product rich results for them, and its test tool says so. This follows from locked decision 2.
+
+**Speed.** Pages no longer fade in from invisible. On a simulated slow phone the main content of the home page appeared after 4.0–6.0 s before and 2.1–3.4 s after (three loads each, local machine). The form-checking library (113 KB) is no longer sent to pages that do not need it, and off-screen server cards and home sections are laid out only when needed. Largest scripts: 228, 138, 113 KB (72, 37, 39 KB compressed).
+
+Lighthouse, **local machine, not Vercel**, median of the valid runs. Most runs failed to record on this machine, so read these as indications. They were taken before the fade was removed.
+
+| Page | Mobile | Desktop | Valid runs (mobile / desktop) |
+|---|---|---|---|
+| `/` | 58 | 98 | 1 / 2 |
+| `/servers` | not measured | not measured | 0 / 0 |
+| `/servers/hpe-dl380-gen10` | 82 | 95 | 2 / 1 |
+| `/products` | 80 | 99 | 2 / 1 |
+| a product page | 83 | not measured | 3 / 0 |
+| `/services` | not measured | not measured | 0 / 0 |
+| `/contact` | 81 | 97 | 1 / 2 |
+| `/login` | 85 | not measured | 1 / 0 |
+| `/dashboard` | 95 | not measured | 2 / 0 |
+
+Accessibility and Best Practices were 100 on every measured page, SEO 100 on public pages. `/login` and `/dashboard` show SEO 66 because they are deliberately hidden from search. An earlier run, before this phase's changes, gave `/servers` 43 on mobile and 71 on desktop: it is the heaviest page (82 cards). Measure again with PageSpeed Insights after launch.
+
+**Security.** Images and connections are allowed only from the site, Supabase, Google Maps and, when switched on, Google Analytics. Visitors can no longer copy a stack trace from the error page. The AI chat has shared limits per visitor and per day. The database test now signs in as a visitor, a stranger and an administrator without the authenticator, and checks every private table for reads, changes, deletes and copied rows. `npm audit`: 0 known vulnerabilities.
+- Scripts written inside the page stay allowed (`'unsafe-inline'`): the stricter alternative would make every page render on demand and slow the site.
+- Cart, wishlist and dashboard operations check their input with hand-written rules instead of Zod. The database checks them again.
+- `Strict-Transport-Security` covers all subdomains of `aipowerent.net`: each one must work over HTTPS.
+
+**Accessibility.** No WCAG A/AA violations found by axe on public, sign-in, account and dashboard pages, light and dark, at 360 and 1366 px. No sideways scrolling at 360, 768 and 1366 px. Menus and the chat window work with the keyboard. Automatic checks do not find every problem.
+
+**Tested locally:** typecheck, lint, build, `test:logic` 30, `db:test` 999, `test:routes` 108, and the customer and administrator flow in a browser (order, payment, invoice, license, ticket, a second customer): 84 checks passed and none failed, but the run was cut short before its last display checks (narrow layout, focus, reduced motion). The accessibility run was made before the last small changes (server page breadcrumb, entrance motion, error page). The contact form and the chat window were not run again on the final build.
+
+**Not tested:** the real Supabase project (sign-in, emails, storage) and the site on Vercel. Preview deployments are behind a Vercel login.
+
+### Content modes and fallbacks
+
+Everything starts on the built-in content. The switches are under **Settings** in the dashboard; the table in the Phase 5 result says what each section reads.
+
+- Server catalog: **Built-in (default)**, **Built-in plus dashboard**, or **Dashboard only**.
+- **Do not choose "Dashboard only" until the dashboard catalog is filled and published** (import the 82 built-in servers first, then check `/servers`). On an empty catalog the page would have no servers, and the old server addresses would answer "not found".
+- "Services page" and "Home page" each have their own switch. Products and blog appear when something is published.
+- If the database cannot be reached, pages keep the last good copy; before the database is set up they show the built-in content.
+
+### Environment variables (names only)
+
+| Variable | Needed for launch |
+|---|---|
+| `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Yes |
+| `SUPABASE_SERVICE_ROLE_KEY` | Yes (server only) |
+| `ADMIN_PATH` | Yes (server only; without it there is no admin area) |
+| `NEXT_PUBLIC_SITE_URL` | Yes: `https://www.aipowerent.net` |
+| `GEMINI_API_KEY`, `GEMINI_MODEL` | Optional (server only) |
+| `NEXT_PUBLIC_GA_ID` | Optional |
+
+`NEXT_PUBLIC_*` values and the security headers are fixed at build time: redeploy after changing one.
+
+### Set up on the real project (before the merge)
+
+1. Export a backup of the database (see "Backup and rollback").
+2. SQL Editor: paste all of `supabase/master.sql`, run it, then **run it again**. Both runs must succeed.
+3. Run these checks. The first two must return 0 rows or 0.
+```sql
+-- foreign keys without an index
+select c.conrelid::regclass, c.conname from pg_constraint c
+where c.contype = 'f' and c.connamespace = 'public'::regnamespace and not exists
+  (select 1 from pg_index i where i.indrelid = c.conrelid and i.indkey[0] = c.conkey[1]);
+-- tables without row level security
+select relname from pg_class
+where relnamespace = 'public'::regnamespace and relkind = 'r' and not relrowsecurity;
+-- a visitor must be refused ("permission denied")
+begin; set local role anon; select * from public.orders; rollback;
+```
+4. Customer isolation. Create two customer accounts, give each an order and a ticket, then run this once with each email. Every count must be 0.
+```sql
+begin;
+select set_config('request.jwt.claims', json_build_object(
+  'sub', (select id from auth.users where email = 'CUSTOMER_EMAIL'),
+  'role', 'authenticated', 'aal', 'aal1')::text, true);
+set local role authenticated;
+select 'profiles' as other_peoples_rows_in, count(*) from public.profiles where id <> auth.uid()
+union all select 'addresses', count(*) from public.addresses where user_id <> auth.uid()
+union all select 'orders', count(*) from public.orders where user_id <> auth.uid()
+union all select 'order_items', count(*) from public.order_items i
+  where not exists (select 1 from public.orders o where o.id = i.order_id and o.user_id = auth.uid())
+union all select 'order_status_history', count(*) from public.order_status_history h
+  where not exists (select 1 from public.orders o where o.id = h.order_id and o.user_id = auth.uid())
+union all select 'wishlist_items', count(*) from public.wishlist_items where user_id <> auth.uid()
+union all select 'cart_items', count(*) from public.cart_items i
+  where not exists (select 1 from public.carts c where c.id = i.cart_id and c.user_id = auth.uid())
+union all select 'support_tickets', count(*) from public.support_tickets where user_id <> auth.uid()
+union all select 'ticket_replies (others or internal)', count(*) from public.ticket_replies r
+  where r.is_internal or not exists
+    (select 1 from public.support_tickets t where t.id = r.ticket_id and t.user_id = auth.uid())
+union all select 'licenses', count(*) from public.licenses where user_id <> auth.uid()
+union all select 'invoices (others or draft)', count(*) from public.invoices
+  where user_id <> auth.uid() or status = 'draft'
+union all select 'notifications', count(*) from public.notifications where user_id <> auth.uid();
+rollback;
+```
+5. Run it once more with the administrator's email: every count must still be 0 (`aal1`, password only). Change `'aal1'` to `'aal2'` and the counts become larger than 0: only an administrator who passed the authenticator sees other people's rows.
+6. Put the variables above in Vercel for **Production and Preview**.
+7. Authentication settings and the first administrator: the steps under Phase 3.
+
+### Merge and deploy
+
+Each phase branch already contains the one before it (`main` → `phase-3-auth` → `phase-4-admin` → `phase-5-public` → `phase-5-premium` → `phase-6-orders` → `phase-7-support` → `phase-8-launch`).
+
+**A push to `main` deploys the live site.** Do the database and Vercel steps above first.
+
+- Recommended: one merge of `phase-8-launch` into `main`. It brings every phase.
+- Merging each branch in the same order works too, but push `main` only once, after the last merge. Pushing after each one would put half-finished stages live.
+
+```sh
+git checkout main && git pull
+git merge --no-ff phase-8-launch
+git push origin main
+```
+
+### After launch
+
+- [ ] `/`, `/servers`, one server page, `/services`, `/products`, `/blog`, `/about`, `/clients`, `/contact`, `/sla` open (200) on `https://www.aipowerent.net`, and `aipowerent.net` redirects to it.
+- [ ] `/sitemap.xml` and `/robots.txt` open; `/admin` is "not found"; the admin address is in neither file.
+- [ ] Home, contact and one server page pass the [Rich Results Test](https://search.google.com/test/rich-results) and [validator.schema.org](https://validator.schema.org/) without errors.
+- [ ] Send the contact form; the enquiry appears under Enquiries.
+- [ ] Register, confirm the email, sign in, reset a password.
+- [ ] Administrator sign-in asks for the authenticator code.
+- [ ] One full order: cart → checkout → order slip and PDF → agreed amount → payment record → invoice.
+- [ ] No errors in the browser console; no broken images; the map and the chat work.
+- [ ] Run [PageSpeed Insights](https://pagespeed.web.dev/) for `/`, `/servers` and `/contact`, mobile and desktop, and keep the numbers.
+
+### Google Business Profile (by the owner)
+
+The panel Google shows beside search results comes from this profile and Google's own judgement. No code on the site can create it.
+
+1. Open [business.google.com](https://business.google.com) with a company Google account and search for the business first, so a second profile is not created.
+2. Name `AI Power Enterprises`, the Karachi address and the phone number exactly as on `/contact`; website `https://www.aipowerent.net`.
+3. Choose the closest categories (for example "Computer support and services", with "Computer security service" or "Security system supplier" if they apply).
+4. Complete the verification Google offers (video, phone, email or postcard).
+5. Add opening hours, services and real photos of the office, team and work.
+6. Add Islamabad and Lahore as separate locations only when each has a real street address where staff receive customers.
+7. Ask real customers for reviews. Do not write or buy reviews.
+
+### Search Console
+
+1. [search.google.com/search-console](https://search.google.com/search-console): add a **Domain** property for `aipowerent.net` and add the DNS TXT record it gives.
+2. Sitemaps → submit `https://www.aipowerent.net/sitemap.xml`.
+3. URL inspection → "Request indexing" for `/`, `/servers`, `/services`, `/contact`.
+4. After a few weeks read Pages, Core Web Vitals and the enhancement reports. [Bing Webmaster Tools](https://www.bing.com/webmasters) can import the property.
+
+Indexing takes days to weeks, and no position in search results can be promised.
+
+### Backup and rollback
+
+- **Website:** Vercel → Deployments → the last good one → Instant Rollback. Then `git revert -m 1 <merge commit>` on `main` so the next deploy does not bring the fault back. Never rewrite pushed history.
+- **Database:** free-plan projects should [export their own data](https://supabase.com/docs/guides/platform/backups) regularly, for example `supabase db dump --db-url "<connection string>" -f backup.sql` (add `--data-only` for a second file with the rows). The Supabase CLI needs Docker for this; without it use `pg_dump` with the same connection string. Keep the files outside the repository: they contain customer data.
+- **Photos:** database backups do not contain Storage files. Download the buckets separately and keep the original photos.
+- **Schema:** `master.sql` is safe to run again. An applied migration is never edited; a change is undone by a new migration.

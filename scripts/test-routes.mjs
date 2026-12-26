@@ -168,6 +168,34 @@ await withSite(SECRET, async (get) => {
     !(callback.headers.get("location") ?? "").includes("example.com"),
   );
 
+  // Security headers, as a visitor receives them.
+  const { headers } = await get("/about");
+  const csp = headers.get("content-security-policy") ?? "";
+  const directive = (name) => csp.split("; ").find((part) => part.startsWith(`${name} `)) ?? "";
+  for (const [name, expected] of [
+    ["x-frame-options", "DENY"],
+    ["x-content-type-options", "nosniff"],
+    ["referrer-policy", "strict-origin-when-cross-origin"],
+    ["cross-origin-opener-policy", "same-origin"],
+  ]) {
+    check(`${name} is ${expected}`, headers.get(name) === expected, `${headers.get(name)}`);
+  }
+  check("HSTS is sent", (headers.get("strict-transport-security") ?? "").includes("max-age="));
+  check("the camera is off", (headers.get("permissions-policy") ?? "").includes("camera=()"));
+  check("nothing may frame the site", directive("frame-ancestors").endsWith("'none'"));
+  check("plugins are off", directive("object-src").endsWith("'none'"));
+  check(
+    "no directive allows every host",
+    csp.split(/[ ;]+/).every((source) => !["*", "https:", "http:"].includes(source)),
+    csp,
+  );
+  check("scripts cannot use eval", !directive("script-src").includes("unsafe-eval"));
+  check("the framework is not announced", !headers.get("x-powered-by"));
+
+  const missing = await get("/products/no-such-product");
+  check("a missing product is 404", missing.status === 404, `status ${missing.status}`);
+  check("and is marked noindex", missing.body.includes('name="robots" content="noindex"'));
+
   for (const route of ["/", "/sitemap.xml", "/robots.txt"]) {
     const page = await get(route);
     check(`${route} is public`, page.status === 200, `status ${page.status}`);
