@@ -43,7 +43,8 @@ export interface FieldDef {
     | "categories:service"
     | "categories:blog"
     | "categories:any"
-    | "customers";
+    | "customers"
+    | "orders";
   help?: string;
   placeholder?: string;
   wide?: boolean;

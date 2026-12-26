@@ -11,7 +11,8 @@ import {
   StatusBadge,
   Table,
 } from "@/components/admin/ui";
-import { formatDateTime, label } from "@/lib/admin/format";
+import { inputClass } from "@/components/admin/input-class";
+import { addDays, dayStart, formatDateTime, isDay, label } from "@/lib/admin/format";
 import { requireAdmin } from "@/lib/admin/guard";
 import {
   contactName,
@@ -43,6 +44,11 @@ export default async function Page({ searchParams }: { searchParams: SearchParam
   if (status && STATUSES.includes(status)) request = request.eq("status", status);
   if (priority && PRIORITIES.includes(priority)) request = request.eq("priority", priority);
   if (isUuid(customer)) request = request.eq("user_id", customer);
+  // Opening date, counted in Pakistan days.
+  const from = isDay(query["from"]) ? query["from"] : "";
+  const to = isDay(query["to"]) ? query["to"] : "";
+  if (from) request = request.gte("created_at", dayStart(from));
+  if (to) request = request.lt("created_at", dayStart(addDays(to, 1)));
   const search = searchFilter(["ticket_number", "subject"], query["q"] ?? "");
   if (search) request = request.or(search);
 
@@ -72,7 +78,23 @@ export default async function Page({ searchParams }: { searchParams: SearchParam
           { name: "priority", label: "Priority", options: choices(PRIORITIES) },
           { name: "customer", label: "Customer", options: customers },
         ]}
-      />
+      >
+        {[
+          ["from", "Opened from", from],
+          ["to", "Opened until", to],
+        ].map(([name, text, value]) => (
+          <label key={name} className="min-w-36 text-xs font-semibold text-muted-foreground">
+            {text}
+            <input
+              type="date"
+              name={name}
+              key={value}
+              defaultValue={value}
+              className={inputClass}
+            />
+          </label>
+        ))}
+      </FilterBar>
       <Panel>
         {rows.length === 0 ? (
           <EmptyState title="No tickets found">

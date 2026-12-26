@@ -136,21 +136,30 @@ export type OrderSummary = {
   status: OrderStatus;
   created_at: string;
   count: number;
+  agreed_amount: number | string | null;
+  currency: string;
 };
 
-export async function listOrders(db: SupabaseClient, userId: string, limit = 100) {
-  const { data, error } = await db
+export async function listOrders(
+  db: SupabaseClient,
+  userId: string,
+  limit = 100,
+  status?: OrderStatus,
+) {
+  let query = db
     .from("orders")
-    .select("id, order_number, status, created_at, order_items(quantity)")
-    .eq("user_id", userId)
-    .order("created_at", { ascending: false })
-    .limit(limit);
+    .select("id, order_number, status, created_at, agreed_amount, currency, order_items(quantity)")
+    .eq("user_id", userId);
+  if (status) query = query.eq("status", status);
+  const { data, error } = await query.order("created_at", { ascending: false }).limit(limit);
   if (error) throw new Error("Your orders could not be read.");
   return (data ?? []).map((row): OrderSummary => ({
     id: row.id,
     order_number: row.order_number,
     status: row.status,
     created_at: row.created_at,
+    agreed_amount: row.agreed_amount,
+    currency: row.currency,
     count: ((row.order_items ?? []) as { quantity: number }[]).reduce(
       (total, item) => total + item.quantity,
       0,

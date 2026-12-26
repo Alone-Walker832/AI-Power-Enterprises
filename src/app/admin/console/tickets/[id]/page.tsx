@@ -5,7 +5,7 @@ import { inputClass, textareaClass } from "@/components/admin/input-class";
 import { Badge, PageHeader, Panel, RowLink, StatusBadge } from "@/components/admin/ui";
 import { replyToTicket, updateTicket } from "@/lib/admin/actions/operations";
 import { unwrap } from "@/lib/admin/errors";
-import { formatDateTime, label } from "@/lib/admin/format";
+import { formatDate, formatDateTime, label } from "@/lib/admin/format";
 import { requireAdmin } from "@/lib/admin/guard";
 import { contactName, contactsById } from "@/lib/admin/queries";
 import { isUuid } from "@/lib/admin/text";
@@ -26,6 +26,24 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
     ...replies.map((reply) => reply.author_id),
   ]);
   const customer = people.get(ticket.user_id);
+  const [order, license] = await Promise.all([
+    ticket.order_id
+      ? supabase
+          .from("orders")
+          .select("id, order_number, status")
+          .eq("id", ticket.order_id)
+          .maybeSingle()
+      : Promise.resolve({ data: null, error: null }),
+    ticket.license_id
+      ? supabase
+          .from("licenses")
+          .select("id, product_name, expires_on")
+          .eq("id", ticket.license_id)
+          .maybeSingle()
+      : Promise.resolve({ data: null, error: null }),
+  ]);
+  const linkedOrder = unwrap(order);
+  const linkedLicense = unwrap(license);
 
   return (
     <>
@@ -60,25 +78,36 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
             </Panel>
           ))}
 
-          <Panel title="Reply">
+          <Panel title="Reply to the customer">
             <ActionForm action={replyToTicket.bind(null, id)} className="space-y-3" resetOnSuccess>
               <textarea
                 name="body"
                 rows={4}
                 maxLength={5000}
-                aria-label="Reply text"
-                placeholder="Write to the customer, or a note for your team"
+                aria-label="Reply to the customer"
+                placeholder="The customer sees this and is notified"
                 className={textareaClass}
               />
-              <label className="flex items-center gap-2 text-sm">
-                <input type="checkbox" name="internal" className="size-5 accent-primary" />
-                Internal note (the customer never sees it)
-              </label>
               <label className="flex items-center gap-2 text-sm">
                 <input type="checkbox" name="waiting" className="size-5 accent-primary" />
                 Mark as waiting for the customer
               </label>
-              <SubmitButton>Send</SubmitButton>
+              <SubmitButton>Send reply</SubmitButton>
+            </ActionForm>
+          </Panel>
+
+          <Panel title="Internal note" className="border-amber-500/40 bg-amber-500/5">
+            <ActionForm action={replyToTicket.bind(null, id)} className="space-y-3" resetOnSuccess>
+              <input type="hidden" name="internal" value="on" />
+              <textarea
+                name="body"
+                rows={3}
+                maxLength={5000}
+                aria-label="Internal note"
+                placeholder="For your team. The customer never sees it."
+                className={textareaClass}
+              />
+              <SubmitButton variant="secondary">Add note</SubmitButton>
             </ActionForm>
           </Panel>
         </div>
@@ -121,6 +150,30 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
               <SubmitButton>Update</SubmitButton>
             </ActionForm>
           </Panel>
+          {(linkedOrder || linkedLicense) && (
+            <Panel title="About">
+              <ul className="space-y-2 text-sm">
+                {linkedOrder && (
+                  <li className="flex flex-wrap items-center gap-2">
+                    Order
+                    <RowLink href={`${home}/orders/${linkedOrder.id}`}>
+                      {linkedOrder.order_number}
+                    </RowLink>
+                    <StatusBadge value={linkedOrder.status} />
+                  </li>
+                )}
+                {linkedLicense && (
+                  <li>
+                    License{" "}
+                    <RowLink href={`${home}/licenses/${linkedLicense.id}`}>
+                      {linkedLicense.product_name}
+                    </RowLink>
+                    {linkedLicense.expires_on && ` · ends ${formatDate(linkedLicense.expires_on)}`}
+                  </li>
+                )}
+              </ul>
+            </Panel>
+          )}
           <Panel title="Customer">
             <p className="mb-3 text-sm break-all">{customer?.email}</p>
             <ContactButtons

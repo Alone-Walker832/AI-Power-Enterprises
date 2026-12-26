@@ -36,7 +36,7 @@ function wrap(value: string, font: PDFFont, size: number, width: number) {
   return lines.length ? lines : [""];
 }
 
-/** A4 PDF of a slip or quotation. The caller checks fitsPdfFont() first. */
+/** A4 PDF of a slip, quotation or invoice. The caller checks fitsPdfFont() first. */
 export async function renderPdf(document: OrderDocument): Promise<Uint8Array> {
   const pdf = await PDFDocument.create();
   pdf.setTitle(`${document.title}${document.number ? ` ${document.number}` : ""}`);
@@ -112,10 +112,13 @@ export async function renderPdf(document: OrderDocument): Promise<Uint8Array> {
   rule();
 
   write(document.title, { size: 18, font: bold, color: ACCENT, gap: 8 });
-  if (document.number) write(`Order number: ${document.number}`, { font: bold });
+  if (document.number) {
+    write(`${document.numberLabel ?? "Order number"}: ${document.number}`, { font: bold });
+  }
   write(`Date: ${document.date}`);
   if (document.status) write(`Status: ${document.status}`, { font: bold });
   if (document.payment) write(`Payment method: ${document.payment}`);
+  for (const [name, value] of document.details ?? []) write(`${name}: ${value}`);
   rule();
 
   write("Customer", { size: 11, font: bold, gap: 6 });

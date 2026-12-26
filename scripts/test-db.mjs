@@ -327,6 +327,8 @@ await refused(
   "update public.support_tickets set status = 'resolved'",
 );
 
+// An invoice copies the order's amount, so one has to be recorded first.
+await db.query("update public.orders set agreed_amount = 500 where id = $1", [order.id]);
 await db.query(
   "insert into public.invoices (order_id, user_id, amount, status) values ($1, $2, 500, 'draft')",
   [order.id, USERS.alice],
@@ -660,6 +662,8 @@ await db.exec(`insert into public.products (slug, name) values ('fixture', 'Fixt
 const carol = "00000000-0000-4000-8000-00000000000c";
 await db.query("insert into auth.users (id, email) values ($1, 'carol@example.com')", [carol]);
 USERS.carol = carol;
+// Only one invoice per order may be open; the earlier draft is set aside for the insert below.
+await db.exec("update public.invoices set status = 'void'");
 for (const [table, statement] of Object.entries(adminWrites)) {
   await refused(`visitor cannot write ${table}`, visitor, statement);
   await refused(`customer cannot write ${table}`, as("carol"), statement);
@@ -1379,6 +1383,413 @@ check("master.sql runs a third time with dashboard data present", true);
     `conditions match the database in all ${tried} cases`,
     differences.length === 0,
     differences.slice(0, 3).join(" "),
+  );
+}
+
+// ═════════════════════════════════════════════════════════════════════
+// 0014: licenses, invoices, support tickets, reminders
+// ═════════════════════════════════════════════════════════════════════
+{
+  const rejects = async (name, actor, statement, message) => {
+    const result = await run(actor, statement);
+    check(name, message.test(result.error ?? ""), result.error ?? "statement was accepted");
+  };
+  const newUser = async (name, n) => {
+    const id = `00000000-0000-4000-8000-0000000000${n}`;
+    await db.query("insert into auth.users (id, email) values ($1, $2)", [
+      id,
+      `${name}@example.com`,
+    ]);
+    USERS[name] = id;
+    return as(name);
+  };
+  const dave = await newUser("dave", "d1");
+  const erin = await newUser("erin", "e1");
+  const half = as("admin");
+  const newOrder = async (user, amount) =>
+    (
+      await one(`insert into public.orders
+        (user_id, status, contact_name, contact_email, contact_phone, agreed_amount, payment_method)
+        values ('${USERS[user]}', 'approved', 'Test', 't@example.com', '03001234567', ${amount}, 'bank_transfer')
+        returning id, order_number`)
+    ).id;
+  const order1 = await newOrder("dave", 1000);
+  const order2 = await newOrder("dave", "null");
+  const order3 = await newOrder("dave", 200);
+  const order4 = await newOrder("dave", 300);
+  const erinOrder = await newOrder("erin", 50);
+  const day = (offset) => `((now() at time zone 'Asia/Karachi')::date + ${offset})`;
+  const notices = (user, type) =>
+    scalar(`select count(*)::int from public.notifications
+      where user_id = '${USERS[user]}' and type = '${type}'`);
+
+  // ── licenses ───────────────────────────────────────────────────────
+  const license = (user, orderRef, expires, extra = "null") =>
+    `insert into public.licenses (user_id, order_id, product_name, expires_on, starts_on)
+     values ('${USERS[user]}', ${orderRef ? `'${orderRef}'` : "null"}, 'Test SLA', ${expires}, ${extra})`;
+  await allowed("admin adds a license to an order", admin, license("dave", order1, day(3)));
+  await rejects(
+    "a license cannot use another customer's order",
+    admin,
+    license("dave", erinOrder, day(30)),
+    /another customer/,
+  );
+  await rejects(
+    "a license sold with an order needs an expiry date",
+    admin,
+    license("dave", order1, "null"),
+    /needs an expiry date/,
+  );
+  await rejects(
+    "a license cannot end before it starts",
+    admin,
+    license("dave", null, day(1), day(10)),
+    /licenses_dates_check/,
+  );
+  check(
+    "the customer is told about the new license",
+    (await notices("dave", "license.created")) === 1,
+  );
+  check("the customer sees their license", (await count(dave, "licenses")) === 1);
+  check("another customer does not", (await count(erin, "licenses")) === 0);
+  await refused(
+    "a customer cannot edit their license",
+    dave,
+    "update public.licenses set seats = 99",
+  );
+  await refused("a customer cannot delete their license", dave, "delete from public.licenses");
+  await refused("a customer cannot add a license", dave, license("dave", null, day(30)));
+  const soon = (await one("select id from public.licenses where product_name = 'Test SLA'")).id;
+
+  // ── expiry reminders ───────────────────────────────────────────────
+  const remind = (id) => `select public.admin_send_expiry_reminders(${id ? `'${id}'` : ""}) as n`;
+  await refused("a visitor cannot send reminders", visitor, remind());
+  await refused("a customer cannot send reminders", dave, remind());
+  await refused("admin without 2FA cannot send reminders", half, remind());
+  check(
+    "a reminder is sent for a license ending soon",
+    (await run(admin, remind())).rows[0]?.n === 1,
+  );
+  check("not again within a day", (await run(admin, remind())).rows[0]?.n === 0);
+  check("the customer receives it", (await notices("dave", "license.expiry")) === 1);
+  await run(admin, license("dave", null, day(-1)));
+  const past = (await one(`select id from public.licenses where expires_on < ${day(0)}`)).id;
+  check(
+    "expired ones are not included in the bulk send",
+    (await run(admin, remind())).rows[0]?.n === 0,
+  );
+  check("but can be reminded one by one", (await run(admin, remind(past))).rows[0]?.n === 1);
+  check(
+    "reminders are written to the activity log",
+    (await scalar(
+      "select count(*)::int from public.admin_activity_log where action = 'license.reminder'",
+    )) === 4,
+  );
+
+  // ── invoices ───────────────────────────────────────────────────────
+  const invoice = (orderRef, status = "draft") =>
+    `insert into public.invoices (order_id, user_id, amount, status)
+     values ('${orderRef}', '${USERS.erin}', 1, '${status}')`;
+  const setInvoice = (changes, orderRef = order1) =>
+    `update public.invoices set ${changes} where order_id = '${orderRef}' and status <> 'void'`;
+  await rejects("no invoice without an agreed amount", admin, invoice(order2), /agreed amount/);
+  await rejects("no invoice is born paid", admin, invoice(order1, "paid"), /draft or issued/);
+  await allowed("admin drafts an invoice", admin, invoice(order1));
+  const drafted = await one(`select * from public.invoices where order_id = '${order1}'`);
+  check(
+    "customer and amount come from the order, not from the request",
+    drafted.user_id === USERS.dave && Number(drafted.amount) === 1000 && drafted.issued_at === null,
+  );
+  check("the number comes from the sequence", /^INV-\d{4}-\d{5}$/.test(drafted.invoice_number));
+  check("the customer cannot see the draft", (await count(dave, "invoices")) === 0);
+  await rejects(
+    "only one open invoice per order",
+    admin,
+    invoice(order1),
+    /invoices_one_per_order_idx/,
+  );
+  await rejects("a draft cannot jump to paid", admin, setInvoice("status = 'paid'"), /cannot move/);
+  await rejects("the amount never changes", admin, setInvoice("amount = 1"), /never change/);
+  await rejects(
+    "the owner never changes",
+    admin,
+    setInvoice(`user_id = '${USERS.erin}'`),
+    /never change/,
+  );
+  await refused("a customer cannot issue it", dave, setInvoice("status = 'issued'"));
+  await refused("admin without 2FA cannot issue it", half, setInvoice("status = 'issued'"));
+  await allowed("admin issues it", admin, setInvoice("status = 'issued'"));
+  check(
+    "the customer sees the issued invoice",
+    (await count(dave, "invoices", "issued_at is not null")) === 1,
+  );
+  check("another customer does not", (await count(erin, "invoices")) === 0);
+  check("and is told", (await notices("dave", "invoice.issued")) === 1);
+  await rejects("paid needs a method", admin, setInvoice("status = 'paid'"), /payment method/);
+  await rejects(
+    "paid needs a verified payment",
+    admin,
+    setInvoice("status = 'paid', payment_method = 'bank_transfer'"),
+    /verified payment/,
+  );
+  await run(
+    admin,
+    `insert into public.order_payment_records (order_id, method, reference, verified)
+    values ('${order1}', 'bank_transfer', 'T-9', true)`,
+  );
+  await allowed(
+    "admin marks it paid",
+    admin,
+    setInvoice("status = 'paid', payment_method = 'bank_transfer', payment_reference = 'T-9'"),
+  );
+  check(
+    "the payment date is set by the database",
+    (await scalar(
+      `select paid_at is not null from public.invoices where order_id = '${order1}'`,
+    )) === true,
+  );
+  await rejects(
+    "a paid invoice is not edited",
+    admin,
+    setInvoice("payment_reference = 'other'"),
+    /no longer be edited/,
+  );
+  await rejects(
+    "a paid invoice stays while the order stands",
+    admin,
+    setInvoice("status = 'void'"),
+    /cannot move/,
+  );
+  check(
+    "invoice history has each step",
+    (await count(admin, "invoice_status_history", `invoice_id = '${drafted.id}'`)) === 3,
+  );
+  check(
+    "the customer cannot read that history",
+    (await count(dave, "invoice_status_history")) === 0,
+  );
+  check("nor can admin without 2FA", (await count(half, "invoice_status_history")) === 0);
+  await refused(
+    "nobody writes it by hand",
+    admin,
+    `insert into public.invoice_status_history (invoice_id, new_status) values ('${drafted.id}', 'paid')`,
+  );
+
+  await run(admin, invoice(order3));
+  await allowed("a draft can be voided", admin, setInvoice("status = 'void'", order3));
+  check(
+    "a voided draft stays hidden",
+    (await count(dave, "invoices", `order_id = '${order3}'`)) === 0,
+  );
+  await allowed("and the order can be invoiced again", admin, invoice(order3, "issued"));
+
+  await run(admin, invoice(order4, "issued"));
+  await allowed(
+    "the order is cancelled",
+    admin,
+    `update public.orders set status = 'cancelled' where id = '${order4}'`,
+  );
+  check(
+    "its open invoice is voided with it",
+    (await scalar(`select status::text from public.invoices where order_id = '${order4}'`)) ===
+      "void",
+  );
+  check(
+    "the customer still sees that it was cancelled",
+    (await count(dave, "invoices", `order_id = '${order4}' and status = 'void'`)) === 1,
+  );
+  await rejects("a cancelled order cannot be invoiced", admin, invoice(order4), /cancelled order/);
+
+  // ── support tickets ────────────────────────────────────────────────
+  const ticketFor = (orderRef, licenseRef) =>
+    `insert into public.support_tickets (order_id, license_id, subject, description)
+     values (${orderRef ? `'${orderRef}'` : "null"}, ${licenseRef ? `'${licenseRef}'` : "null"},
+       'Private words', 'A description long enough to pass.')`;
+  await allowed(
+    "customer opens a ticket about their order and license",
+    dave,
+    ticketFor(order1, soon),
+  );
+  await rejects(
+    "not about another customer's order",
+    dave,
+    ticketFor(erinOrder, null),
+    /cannot be linked|row-level security/,
+  );
+  await rejects(
+    "not about another customer's license",
+    erin,
+    ticketFor(null, soon),
+    /cannot be linked/,
+  );
+  const mine = await one(`select * from public.support_tickets where user_id = '${USERS.dave}'`);
+  check(
+    "the team is told, without the customer's words",
+    (await scalar(`select count(*)::int from public.notifications where ticket_id = '${mine.id}'
+      and type = 'ticket.new' and user_id = '${USERS.admin}' and link is null
+      and title || coalesce(body, '') not like '%Private words%'`)) === 1,
+  );
+  const reply = (body, internal = false) =>
+    `insert into public.ticket_replies (ticket_id, body, is_internal)
+     values ('${mine.id}', '${body}', ${internal})`;
+  await run(admin, reply("staff only note", true));
+  check(
+    "an internal note is invisible to the customer",
+    (await count(dave, "ticket_replies")) === 0,
+  );
+  check("and sends no notice", (await notices("dave", "ticket.reply")) === 0);
+  await run(admin, reply("public answer"));
+  check("a public reply is visible", (await count(dave, "ticket_replies")) === 1);
+  check(
+    "and notifies with a link to the ticket",
+    (await scalar(
+      `select link from public.notifications where user_id = '${USERS.dave}' and type = 'ticket.reply'`,
+    )) === `/dashboard/support/${mine.ticket_number}`,
+  );
+  await refused(
+    "a customer cannot set the priority afterwards",
+    dave,
+    `update public.support_tickets set priority = 'critical' where id = '${mine.id}'`,
+  );
+  await refused(
+    "admin without 2FA cannot change the status",
+    half,
+    `update public.support_tickets set status = 'resolved' where id = '${mine.id}'`,
+  );
+  await run(
+    admin,
+    `update public.support_tickets set status = 'waiting_customer' where id = '${mine.id}'`,
+  );
+  check("a status change notifies the customer", (await notices("dave", "ticket.status")) === 1);
+  await run(dave, reply("here is more detail"));
+  check(
+    "the customer's answer reopens the ticket",
+    (await scalar(`select status::text from public.support_tickets where id = '${mine.id}'`)) ===
+      "open",
+  );
+  check(
+    "and the team is told",
+    (await scalar(`select count(*)::int from public.notifications where ticket_id = '${mine.id}'
+      and type = 'ticket.reply' and user_id = '${USERS.admin}'`)) === 1,
+  );
+  await refused(
+    "another customer cannot close it",
+    erin,
+    `update public.support_tickets set status = 'closed' where id = '${mine.id}'`,
+  );
+  check("another customer reads no replies", (await count(erin, "ticket_replies")) === 0);
+  await allowed(
+    "the customer closes it",
+    dave,
+    `update public.support_tickets set status = 'closed' where id = '${mine.id}'`,
+  );
+  check(
+    "the team hears of it",
+    (await scalar(`select count(*)::int from public.notifications where ticket_id = '${mine.id}'
+      and type = 'ticket.closed'`)) === 1,
+  );
+  await refused("no reply on a closed ticket", dave, reply("late"));
+  await allowed(
+    "admin opens a ticket for a customer",
+    admin,
+    `insert into public.support_tickets (user_id, order_id, subject, description)
+     values ('${USERS.erin}', '${erinOrder}', 'Follow up', 'Opened by our team for you.')`,
+  );
+  check("the customer is told", (await notices("erin", "ticket.new")) === 1);
+
+  const frank = await newUser("frank", "f1");
+  for (let i = 0; i < 5; i += 1) await run(frank, ticketFor(null, null));
+  check("five tickets an hour are accepted", (await count(frank, "support_tickets")) === 5);
+  await rejects("the sixth is refused", frank, ticketFor(null, null), /too_many_tickets/);
+  const busy = (
+    await one(`select id from public.support_tickets where user_id = '${USERS.frank}' limit 1`)
+  ).id;
+  const spam = `insert into public.ticket_replies (ticket_id, body) values ('${busy}', 'again')`;
+  for (let i = 0; i < 20; i += 1) await run(frank, spam);
+  check(
+    "twenty replies in ten minutes are accepted",
+    (await count(frank, "ticket_replies")) === 20,
+  );
+  await rejects("the next is refused", frank, spam, /too_many_replies/);
+
+  // ── notifications stay private and cannot be rewritten ─────────────
+  check(
+    "a customer reads only their own notices",
+    (await count(erin, "notifications", `user_id <> '${USERS.erin}'`)) === 0,
+  );
+  await refused(
+    "a customer cannot repoint a notice",
+    dave,
+    "update public.notifications set ticket_id = null, link = '/x'",
+  );
+
+  // ── wishlist takes services, addresses keep one default ────────────
+  const serviceId = (
+    await one(`insert into public.services (slug, title, status)
+      values ('wish-service', 'Wish Service', 'published') returning id`)
+  ).id;
+  const wish = (columns, values) =>
+    `insert into public.wishlist_items (${columns}) values (${values})`;
+  await allowed("customer saves a service", dave, wish("service_id", `'${serviceId}'`));
+  await rejects(
+    "but not twice",
+    dave,
+    wish("service_id", `'${serviceId}'`),
+    /wishlist_items_unique_idx/,
+  );
+  const otherService = (
+    await one(`insert into public.services (slug, title, status)
+      values ('wish-service-2', 'Wish Service Two', 'published') returning id`)
+  ).id;
+  await allowed("and a second service", dave, wish("service_id", `'${otherService}'`));
+  check(
+    "the two older wishlist rules are gone",
+    (await scalar(`select count(*)::int from pg_constraint where conrelid = 'public.wishlist_items'::regclass
+      and conname in ('wishlist_items_check', 'wishlist_items_user_id_product_id_server_id_key')`)) ===
+      0,
+  );
+  await allowed("and a server", dave, wish("server_id", `'${serverId}'`));
+  await rejects(
+    "one row is one item",
+    dave,
+    wish("server_id, service_id", `'${serverId}', '${serviceId}'`),
+    /one_item_check/,
+  );
+  await rejects("a row needs an item", dave, wish("created_at", "now()"), /one_item_check/);
+  check("another customer sees no saved items", (await count(erin, "wishlist_items")) === 0);
+
+  const address = (line) =>
+    `insert into public.addresses (full_name, phone, line1, city, is_default)
+     values ('Dave', '03001234567', '${line}', 'Karachi', true)`;
+  await allowed("first default address", dave, address("One"));
+  await allowed("a second default takes over", dave, address("Two"));
+  check(
+    "only one is the default",
+    (await count(dave, "addresses", "is_default")) === 1 &&
+      (await count(dave, "addresses", "is_default and line1 = 'Two'")) === 1,
+  );
+  await allowed(
+    "switching back works",
+    dave,
+    "update public.addresses set is_default = true where line1 = 'One'",
+  );
+  check(
+    "still one default",
+    (await count(dave, "addresses", "is_default and line1 = 'One'")) === 1 &&
+      (await count(dave, "addresses", "is_default")) === 1,
+  );
+  await refused(
+    "no address for someone else",
+    dave,
+    `insert into public.addresses (user_id, full_name, phone, line1, city)
+     values ('${USERS.erin}', 'Dave', '03001234567', 'x', 'y')`,
+  );
+  check(
+    "master.sql still runs a third time with this data",
+    (await db.exec(master).then(
+      () => true,
+      (error) => error.message,
+    )) === true,
   );
 }
 

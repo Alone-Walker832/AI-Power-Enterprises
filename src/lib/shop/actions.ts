@@ -126,6 +126,31 @@ export async function saveToWishlist(productId: string): Promise<ShopResult> {
   return done(error ? "Already in your wishlist." : "Saved to your wishlist.");
 }
 
+/** A server or service saved for later. Only published ones can be saved. */
+export async function saveItemToWishlist(
+  kind: "server" | "service",
+  id: string,
+): Promise<ShopResult> {
+  if (!isUuid(id) || (kind !== "server" && kind !== "service")) return FAILED;
+  const session = await customer();
+  if ("status" in session) return session;
+  const { data } = await session.db
+    .from(`${kind}s`)
+    .select("id")
+    .eq("id", id)
+    .eq("status", "published")
+    .maybeSingle();
+  if (!data) return GONE;
+
+  const list = session.db.from("wishlist_items");
+  const { error } = await (kind === "server"
+    ? list.insert({ server_id: id })
+    : list.insert({ service_id: id }));
+  if (error && error.code !== "23505") return FAILED;
+  refresh();
+  return done(error ? "Already in your wishlist." : "Saved to your wishlist.");
+}
+
 export async function setCartQuantity(lineId: string, quantity: number): Promise<ShopResult> {
   if (!isUuid(lineId) || !validQuantity(quantity)) return FAILED;
   const session = await customer();
@@ -166,14 +191,23 @@ export async function moveToCart(wishId: string): Promise<ShopResult> {
   if ("status" in session) return session;
   const { data: wish } = await session.db
     .from("wishlist_items")
-    .select("product_id, server_id")
+    .select("product_id, server_id, service_id, products(stock), servers(stock)")
     .eq("id", wishId)
+    .eq("user_id", session.userId)
     .maybeSingle();
   if (!wish) return GONE;
+  const { products, servers } = wish as unknown as {
+    products: { stock: number | null } | null;
+    servers: { stock: number | null } | null;
+  };
+  if ((products ?? servers)?.stock === 0) {
+    return { status: "error", message: "This item is out of stock." };
+  }
 
-  const column = wish.product_id ? "product_id" : "server_id";
-  const itemId = (wish.product_id ?? wish.server_id) as string;
-  if (!(await putInCart(session.db, session.userId, column, itemId, 1))) return FAILED;
+  const column = wish.product_id ? "product_id" : wish.server_id ? "server_id" : "service_id";
+  if (!(await putInCart(session.db, session.userId, column, wish[column] as string, 1))) {
+    return FAILED;
+  }
   await session.db.from("wishlist_items").delete().eq("id", wishId);
   refresh();
   return done("Moved to your cart.");

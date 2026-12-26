@@ -62,6 +62,8 @@ export default async function Page({
   if (from) Object.assign(initial, formValues(sections, from));
   const customer = query["customer"];
   if (resource.key === "licenses" && isUuid(customer)) initial["user_id"] = customer;
+  const order = query["order"];
+  if (resource.key === "licenses" && isUuid(order)) initial["order_id"] = order;
 
   let picker = null;
   if (resource.key === "servers") {

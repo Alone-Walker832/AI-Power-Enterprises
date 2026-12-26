@@ -22,7 +22,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   const customer = (await contactsById(supabase, [id])).get(id);
   if (!customer) notFound();
 
-  const [profile, role, orders, tickets, licenses] = await Promise.all([
+  const [profile, role, orders, tickets, licenses, invoices, addresses] = await Promise.all([
     supabase.from("profiles").select("blocked_reason, blocked_at").eq("id", id).maybeSingle(),
     supabase.from("user_roles").select("role").eq("user_id", id).maybeSingle(),
     supabase
@@ -42,6 +42,17 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
       .select("id, product_name, vendor, expires_on, status")
       .eq("user_id", id)
       .order("expires_on"),
+    supabase
+      .from("invoices")
+      .select("id, invoice_number, status, amount, currency, created_at")
+      .eq("user_id", id)
+      .order("created_at", { ascending: false })
+      .limit(50),
+    supabase
+      .from("addresses")
+      .select("id, label, full_name, phone, line1, line2, city, is_default")
+      .eq("user_id", id)
+      .order("is_default", { ascending: false }),
   ]);
   const blockedInfo = unwrap(profile);
   const isAdmin = unwrap(role)?.role === "admin" || id === user.id;
@@ -124,6 +135,28 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
         </Panel>
       </div>
 
+      <Panel title="Addresses">
+        {(unwrap(addresses) ?? []).length === 0 ? (
+          <p className="text-sm text-muted-foreground">No addresses.</p>
+        ) : (
+          <ul className="grid gap-2 sm:grid-cols-2">
+            {unwrap(addresses)!.map((address) => (
+              <li key={address.id} className="rounded-xl border border-border/60 p-3 text-sm">
+                <p className="flex flex-wrap items-center gap-2 font-semibold">
+                  {address.label || "Address"}
+                  {address.is_default && <Badge tone="info">Default</Badge>}
+                </p>
+                <p className="break-words text-muted-foreground">
+                  {address.full_name} · {address.phone}
+                  <br />
+                  {[address.line1, address.line2, address.city].filter(Boolean).join(", ")}
+                </p>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Panel>
+
       <Panel title="Orders">
         {(unwrap(orders) ?? []).length === 0 ? (
           <p className="text-sm text-muted-foreground">No orders.</p>
@@ -160,6 +193,29 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
                   <StatusBadge value={ticket.status} />
                 </Cell>
                 <Cell>{formatDateTime(ticket.created_at)}</Cell>
+              </tr>
+            ))}
+          </Table>
+        )}
+      </Panel>
+
+      <Panel title="Invoices">
+        {(unwrap(invoices) ?? []).length === 0 ? (
+          <p className="text-sm text-muted-foreground">No invoices.</p>
+        ) : (
+          <Table head={["Invoice", "Status", "Amount", "Created"]}>
+            {unwrap(invoices)!.map((invoice) => (
+              <tr key={invoice.id}>
+                <Cell>
+                  <RowLink href={`${home}/invoices/${invoice.id}`}>
+                    {invoice.invoice_number}
+                  </RowLink>
+                </Cell>
+                <Cell>
+                  <StatusBadge value={invoice.status} />
+                </Cell>
+                <Cell>{formatAmount(invoice.amount, invoice.currency)}</Cell>
+                <Cell>{formatDateTime(invoice.created_at)}</Cell>
               </tr>
             ))}
           </Table>

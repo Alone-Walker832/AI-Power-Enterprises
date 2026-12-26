@@ -64,6 +64,20 @@ export async function loadOptions(
       label: row.full_name ? `${row.full_name} (${row.email})` : row.email,
     }));
   }
+  if (source === "orders") {
+    const rows = unwrap(
+      await supabase
+        .from("orders")
+        .select("id, order_number, contact_name")
+        .not("user_id", "is", null)
+        .order("created_at", { ascending: false })
+        .limit(500),
+    ) as { id: string; order_number: string; contact_name: string }[];
+    return rows.map((row) => ({
+      value: row.id,
+      label: `${row.order_number} (${row.contact_name})`,
+    }));
+  }
   const kind = source.split(":")[1]!;
   let query = supabase.from("categories").select("id, name, kind").order("kind").order("name");
   if (kind !== "any") query = query.eq("kind", kind);

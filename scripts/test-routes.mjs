@@ -106,6 +106,9 @@ await withSite(SECRET, async (get) => {
     "coupons",
     "servers/new",
     "orders/00000000-0000-0000-0000-000000000000",
+    "invoices",
+    "invoices/00000000-0000-0000-0000-000000000000",
+    "notifications",
   ];
   for (const section of sections) {
     const page = await get(`/${SECRET}/console/${section}`);
@@ -139,6 +142,14 @@ await withSite(SECRET, async (get) => {
     "/dashboard/checkout",
     "/dashboard/orders/AIPE-2601-00001",
     "/dashboard/orders/AIPE-2601-00001/pdf",
+    "/dashboard/licenses",
+    "/dashboard/invoices",
+    "/dashboard/invoices/INV-2601-00001",
+    "/dashboard/invoices/INV-2601-00001/pdf",
+    "/dashboard/support",
+    "/dashboard/support/new",
+    "/dashboard/support/TKT-000001",
+    "/dashboard/notifications",
     "/dashboard/quotation/pdf",
   ]) {
     const page = await get(route);

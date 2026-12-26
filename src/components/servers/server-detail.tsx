@@ -24,6 +24,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { quoteHref, quoteMessage, whatsappWith, type Contact } from "@/lib/public-map";
 import { QuoteButton } from "@/components/shop/quote-button";
+import { SaveButton } from "@/components/shop/save-button";
 import { company } from "@/data/companyData";
 import partnerHp from "@/assets/partners/hp.jpeg";
 import partnerDell from "@/assets/partners/dell.jpeg";
@@ -212,6 +213,15 @@ export function ServerDetail({
                     WhatsApp Enquiry
                   </a>
                 </Button>
+                {server.id && (
+                  <SaveButton
+                    kind="server"
+                    id={server.id}
+                    path={path}
+                    size="lg"
+                    className="h-12 w-full border-hero-border bg-transparent text-hero-foreground hover:bg-hero-foreground/10 hover:text-hero-foreground sm:w-auto"
+                  />
+                )}
               </div>
               <PriceNotice kind={orderable ? "item" : "quote"} />
             </div>

@@ -30,6 +30,7 @@ const DUPLICATES: Record<string, string> = {
   clients_name_category_key: "That client is already listed in this group.",
   faqs_page_slug_question_key: "That question is already listed for this page.",
   page_sections_page_id_key_key: "A section with that key already exists.",
+  invoices_one_per_order_idx: "This order already has an open invoice.",
 };
 
 export const NOT_UP_TO_DATE =
@@ -50,6 +51,9 @@ export function dbMessage(error: unknown): string {
     }
     case "23514":
       if (/stock_check/.test(message)) return "Stock cannot go below zero.";
+      if (/licenses_dates_check/.test(message)) {
+        return "The start date cannot be after the expiry date.";
+      }
       // Messages raised by our own triggers are written for people; constraint names are not.
       return message.includes("violates") ? "One of the values is not allowed." : sentence(message);
     case "23503":

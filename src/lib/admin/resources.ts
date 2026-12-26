@@ -855,6 +855,13 @@ export const RESOURCES: Record<ResourceKey, Resource> = {
             source: "customers",
             required: true,
           },
+          {
+            name: "order_id",
+            label: "Order",
+            kind: "select",
+            source: "orders",
+            help: "Optional. It must be an order of the same customer.",
+          },
           { name: "product_name", label: "Product", kind: "text", required: true, max: 200 },
           { name: "vendor", label: "Vendor", kind: "text", max: 120 },
           {
@@ -866,7 +873,12 @@ export const RESOURCES: Record<ResourceKey, Resource> = {
           },
           { name: "seats", label: "Seats", kind: "integer", min: 1 },
           { name: "starts_on", label: "Starts on", kind: "date" },
-          { name: "expires_on", label: "Expires on", kind: "date" },
+          {
+            name: "expires_on",
+            label: "Expires on",
+            kind: "date",
+            help: "Required when the license belongs to an order.",
+          },
           {
             name: "status",
             label: "Status",

@@ -73,13 +73,3 @@ export async function clearCart(): Promise<OrderActionResult> {
   revalidatePath("/dashboard", "layout");
   return { status: "success", message: "Cart cleared." };
 }
-
-export async function markUpdatesRead(): Promise<void> {
-  const { supabase, user } = await requireUser();
-  await supabase
-    .from("notifications")
-    .update({ read_at: new Date().toISOString() })
-    .eq("user_id", user.id)
-    .is("read_at", null);
-  revalidatePath("/dashboard");
-}

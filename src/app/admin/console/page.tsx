@@ -24,6 +24,7 @@ import { unwrap } from "@/lib/admin/errors";
 import { formatAmount, formatDateTime } from "@/lib/admin/format";
 import { requireAdmin } from "@/lib/admin/guard";
 import { markUpdatesRead } from "@/lib/admin/actions/operations";
+import { noticeTarget } from "@/lib/dashboard/shared";
 
 interface Stats {
   orders_total: number;
@@ -84,7 +85,7 @@ export default async function Page() {
     // An administrator may read every notice; only their own belong here.
     supabase
       .from("notifications")
-      .select("id, title, body, order_id, created_at")
+      .select("id, title, body, order_id, ticket_id, license_id, created_at")
       .eq("user_id", user.id)
       .is("read_at", null)
       .order("created_at", { ascending: false })
@@ -150,8 +151,8 @@ export default async function Page() {
             {unread.map((notice) => (
               <li key={notice.id} className="flex flex-wrap items-center justify-between gap-2">
                 <span>
-                  {notice.order_id ? (
-                    <RowLink href={`${home}/orders/${notice.order_id}`}>{notice.title}</RowLink>
+                  {noticeTarget(notice) ? (
+                    <RowLink href={`${home}/${noticeTarget(notice)}`}>{notice.title}</RowLink>
                   ) : (
                     <strong>{notice.title}</strong>
                   )}

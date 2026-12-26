@@ -3,7 +3,7 @@ import logo from "@/assets/logo.png";
 import type { OrderDocument } from "@/lib/orders/document";
 
 /**
- * A slip or quotation as a sheet of paper: white with dark text in both themes, so what is on
+ * A slip, quotation or invoice as a sheet of paper: white with dark text in both themes, so what is on
  * screen is what prints.
  */
 export function OrderSheet({ document }: { document: OrderDocument }) {
@@ -63,6 +63,12 @@ export function OrderSheet({ document }: { document: OrderDocument }) {
                 <dd className="font-medium">{document.payment}</dd>
               </div>
             )}
+            {document.details?.map(([name, value]) => (
+              <div key={name}>
+                <dt className="text-xs font-semibold text-slate-500">{name}</dt>
+                <dd className="font-medium break-words">{value}</dd>
+              </div>
+            ))}
           </dl>
         </div>
 

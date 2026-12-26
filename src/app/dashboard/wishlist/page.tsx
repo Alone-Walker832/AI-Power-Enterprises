@@ -1,15 +1,18 @@
 import { Heart } from "lucide-react";
+import type { Metadata } from "next";
 import Link from "next/link";
 import { EmptyState } from "@/components/content/empty-state";
 import { WishControls } from "@/components/shop/list-controls";
 import { requireUser } from "@/lib/auth/session";
-import { lineItem } from "@/lib/shop/items";
+import { LINE_ITEMS, lineItem } from "@/lib/shop/items";
+
+export const metadata: Metadata = { title: "Wishlist | AI Power Enterprises" };
 
 export default async function Page() {
   const { supabase, user } = await requireUser("/dashboard/wishlist");
   const { data, error } = await supabase
     .from("wishlist_items")
-    .select(`id, products(name, slug), servers(model, slug)`)
+    .select(`id, ${LINE_ITEMS}`)
     .eq("user_id", user.id)
     .order("created_at", { ascending: false });
   if (error) throw new Error("The wishlist could not be read.");
@@ -21,6 +24,7 @@ export default async function Page() {
       <h1 className="font-display text-2xl font-bold">Your wishlist</h1>
       {lines.length === 0 ? (
         <EmptyState icon={Heart} title="Nothing saved yet">
+          Save a product, server or service to find it again here.{" "}
           <Link href="/products" className="font-semibold text-primary underline">
             Browse products
           </Link>

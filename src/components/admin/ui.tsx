@@ -107,6 +107,8 @@ const STATUS_TONES: Record<string, keyof typeof TONES> = {
   approved: "info",
   processing: "info",
   in_progress: "info",
+  issued: "warn",
+  void: "bad",
   cancelled: "bad",
   blocked: "bad",
   expired: "bad",

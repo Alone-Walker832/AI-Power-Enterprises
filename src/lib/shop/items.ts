@@ -14,6 +14,6 @@ export function lineItem(line: unknown) {
   const { products, servers, services } = line as Named;
   if (products) return { name: products.name, href: `/products/${products.slug}` };
   if (servers) return { name: servers.model, href: `/servers/${servers.slug}` };
-  if (services) return { name: services.title, href: "/services" };
+  if (services) return { name: services.title, href: `/services/${services.slug}` };
   return { name: "No longer available", href: null };
 }

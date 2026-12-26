@@ -3,6 +3,7 @@ import { ActionForm, SubmitButton } from "@/components/admin/action-form";
 import { ConfirmButton } from "@/components/admin/confirm-button";
 import { ContactButtons } from "@/components/admin/contact-buttons";
 import { inputClass, textareaClass } from "@/components/admin/input-class";
+import { OrderInvoices, OrderLicenses, OrderTickets } from "@/components/admin/order-support";
 import { Badge, Cell, PageHeader, Panel, RowLink, StatusBadge, Table } from "@/components/admin/ui";
 import {
   addOrderNote,
@@ -90,6 +91,24 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   const open = next.filter((to) => blockedReason(facts, to) === null);
   const closed = next.filter((to) => blockedReason(facts, to) !== null);
   const fixed = status === "paid" || status === "completed" || status === "cancelled";
+  const [invoices, licenses, tickets] = await Promise.all([
+    supabase
+      .from("invoices")
+      .select("id, invoice_number, status, amount, currency")
+      .eq("order_id", id)
+      .order("created_at", { ascending: false }),
+    supabase
+      .from("licenses")
+      .select("id, product_name, expires_on, status")
+      .eq("order_id", id)
+      .order("created_at"),
+    supabase
+      .from("support_tickets")
+      .select("id, ticket_number, subject, status")
+      .eq("order_id", id)
+      .order("created_at", { ascending: false }),
+  ]).then(([a, b, c]) => [unwrap(a) ?? [], unwrap(b) ?? [], unwrap(c) ?? []] as const);
+  const hasServices = items!.some((item) => item.item_type === "service");
   const message = `Assalam o Alaikum ${order.contact_name}, this is AI Power Enterprises about your order ${order.order_number}.`;
 
   return (
@@ -348,6 +367,36 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
           </ul>
         </Panel>
       </div>
+
+      <div className="grid gap-4 lg:grid-cols-2">
+        <OrderInvoices
+          home={home}
+          order={{
+            id,
+            userId: order.user_id,
+            status,
+            agreedAmount: order.agreed_amount,
+            currency: order.currency,
+            paymentMethod: order.payment_method,
+          }}
+          invoices={invoices}
+        />
+        <OrderLicenses
+          home={home}
+          orderId={id}
+          hasAccount={Boolean(order.user_id)}
+          hasServices={hasServices}
+          licenses={licenses}
+        />
+      </div>
+
+      <OrderTickets
+        home={home}
+        orderId={id}
+        orderNumber={order.order_number}
+        hasAccount={Boolean(order.user_id)}
+        tickets={tickets}
+      />
 
       <Panel title="Status history">
         <ol className="space-y-2 text-sm">

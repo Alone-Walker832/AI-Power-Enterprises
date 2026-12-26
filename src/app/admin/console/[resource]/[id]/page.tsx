@@ -3,6 +3,7 @@ import { Archive, ExternalLink, Trash2 } from "lucide-react";
 import { ConfirmButton } from "@/components/admin/confirm-button";
 import { Flash } from "@/components/admin/flash";
 import { ImageManager, type StoredImage } from "@/components/admin/image-manager";
+import { LicenseContact } from "@/components/admin/license-contact";
 import { RecordForm } from "@/components/admin/record-form";
 import { PageHeader, Panel, StatusBadge } from "@/components/admin/ui";
 import { Button } from "@/components/ui/button";
@@ -107,6 +108,8 @@ export default async function Page({
           <Trash2 aria-hidden="true" /> Delete
         </ConfirmButton>
       </PageHeader>
+
+      {resource.key === "licenses" && <LicenseContact home={home} license={row} />}
 
       {resource.bucket && (
         <Panel title={resource.gallery ? "Photos" : resource.cover!.label}>

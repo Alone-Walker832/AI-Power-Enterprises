@@ -52,6 +52,7 @@ export const profileSchema = z.object({
 });
 
 export const addressSchema = z.object({
+  label: optional(60),
   full_name: required("the recipient's name", 2, 120),
   phone,
   line1: required("the street address", 3, 200),

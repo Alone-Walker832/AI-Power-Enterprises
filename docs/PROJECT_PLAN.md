@@ -1,6 +1,6 @@
 # AI Power Enterprises — Execution Plan
 
-Audit: [AUDIT_REPORT.md](AUDIT_REPORT.md) · Last updated: 25 December 2026
+Audit: [AUDIT_REPORT.md](AUDIT_REPORT.md) · Last updated: 26 December 2026
 
 ## Status
 
@@ -14,7 +14,7 @@ Audit: [AUDIT_REPORT.md](AUDIT_REPORT.md) · Last updated: 25 December 2026
 | 5 | Public dynamic pages | **Built on `phase-5-public` (from `phase-4-admin`); not yet tried against the real Supabase project** |
 | 5+ | Premium redesign and Phase 5 follow-up | **Built on `phase-5-premium` (from `phase-5-public`); not yet tried against the real Supabase project** |
 | 6 | Orders and commerce | **Built on `phase-6-orders` (from `phase-5-premium`); not yet tried against the real Supabase project** |
-| 7 | Client dashboard and support | Not started |
+| 7 | Client dashboard and support | **Built on `phase-7-support` (from `phase-6-orders`); not yet tried against the real Supabase project** |
 | 8 | SEO, performance, security review, launch | Not started |
 
 No phase starts until the previous one is approved.
@@ -44,6 +44,8 @@ No phase starts until the previous one is approved.
 - [ ] TODO: catalog wording says Dell "12th Gen through 17th Gen" and "Gen9 → Gen17", but the data also lists older generations (for example 9th Gen).
 - [ ] TODO: the home page CCTV slide is a promotional graphic with its own text; replace with a real photo if one exists.
 - [ ] TODO: Easypaisa, JazzCash and bank account details (before Phase 6).
+- [ ] TODO: the Karachi address reads "Plot No. ZCC KECHSU"; confirm the spelling before launch.
+- [ ] TODO: whether invoices need tax details (registration numbers, sales tax). None are printed today.
 - [ ] TODO: sender address for sign-in emails (SMTP) and the Google account that owns the OAuth client.
 
 Decided: `/servers` shows the recovered catalog first with all earlier service sections below it, one `H1`, and the earlier title, description and JSON-LD.
@@ -369,6 +371,55 @@ where tgrelid = 'public.orders'::regclass and tgname in
 **Deliverables:** home (recent orders, totals; "spent" only when agreed amounts exist), orders, wishlist with move to cart, profile, licenses with expiry, invoices with print/PDF, tickets (subject, category, description, replies), admin ticket and SLA expiry handling.
 **Migration:** `0014_support_functions.sql`.
 **Acceptance:** one client can never read another's orders, invoices or tickets (tested with two accounts).
+
+### Phase 7 result
+
+**First, a fix on this branch:** every product, server and service page now has a call to action. Database products show "Add to Cart", database services "Book Service", built-in servers and services "Request Quote" (contact form or WhatsApp with the model and page address; nothing is stored).
+
+**What a customer has under `/dashboard`:** overview (recent orders, open tickets, active licenses with the nearest end date, unread updates, and "Total spent" only from paid orders with an agreed amount); orders with a status filter, slip and quotation reprint, and "Raise support ticket"; wishlist with move to cart; profile and address book; licenses with countdown; invoices with print view and PDF; support tickets with replies and close; notifications with an unread badge in the header.
+
+**What an administrator has in the console:** tickets with filters, public replies and internal notes; SLA Expiry with "Contact Client" and manual reminders; invoices (create from an order, issue, mark paid, void); licenses created from an order with service items; a customer page with orders, tickets, licenses, invoices and addresses; a notifications list.
+
+**Rules the database enforces**
+
+| Rule | How |
+|---|---|
+| An invoice copies customer, amount and currency from its order | trigger; needs an agreed amount and an order that is not cancelled |
+| One open invoice per order | unique index |
+| `draft → issued → paid`; "paid" needs a payment method and a verified payment record | trigger |
+| Customers see their own invoices only after they are issued | row level security |
+| Cancelling an order voids its unpaid invoices; a paid one can be voided only after that | triggers |
+| A license made from an order belongs to that customer and needs an end date | trigger |
+| A ticket can point only at the customer's own order or license | trigger |
+| At most 5 new tickets per hour and 20 replies per 10 minutes per customer | counted in the database |
+| Internal replies and notes are never readable by customers | row level security |
+
+**Decisions:** PDFs are made when asked for, after an ownership check; no file is stored and no signed link exists to be forwarded. Notifications are in-app only: no email or SMS provider is configured. Expiry reminders are sent by an administrator from SLA Expiry (at most one per license per day); nothing is scheduled.
+
+**Limits:** the PDF cannot write Urdu or other non-Latin text; the page then offers the print view. The invoice is not a tax invoice (see "Confirm with client").
+
+**Tested locally:** typecheck, lint, build, `npm audit`, `test:logic`, `db:test` (includes `master.sql` run again on a database with data), `test:routes`, and a browser run with two customers and an administrator against a stand-in for Supabase, at 360, 768 and 1366 px in light and dark. **Not tested:** the real Supabase services (sign-in, second factor, API), PDFs on Vercel, two people acting at the same moment, email.
+
+### Set up on the real project
+1. SQL Editor: run all of `supabase/master.sql`, then run it again. Both runs must succeed.
+2. Check:
+```sql
+select count(*) from pg_tables where schemaname = 'public';   -- 37
+select has_function_privilege('anon',
+  'public.admin_send_expiry_reminders(uuid)', 'execute');   -- false
+select count(*) from pg_trigger where not tgisinternal and tgname in
+  ('check_license','notify_license','new_invoice','check_invoice_change','record_invoice_status',
+   'void_invoices','check_ticket','notify_ticket','check_reply','after_reply','single_default');   -- 11
+select count(*) from pg_indexes where schemaname = 'public' and indexname in
+  ('invoices_one_per_order_idx','wishlist_items_unique_idx','addresses_one_default_idx',
+   'notifications_unread_idx');   -- 4
+select qual from pg_policies
+where tablename = 'invoices' and policyname = 'invoices_read';   -- mentions draft and issued_at
+```
+3. With a test customer: place an order that contains a service. In the console save an agreed amount, create the invoice (the customer must not see it), issue it (now visible), download the PDF, add a verified payment record and mark it paid.
+4. Create a license on that order ending within 7 days: it must appear under Licenses for the customer and under SLA Expiry for the team.
+5. Open a ticket as the customer, add an internal note and a public reply as the administrator: the customer sees only the reply.
+6. With a second customer account, open the first customer's order, invoice and ticket addresses: each must say the page was not found.
 
 ## Phase 8 — SEO, performance, security review, launch
 

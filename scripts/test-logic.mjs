@@ -448,3 +448,92 @@ test("a coupon value and code are read correctly", async () => {
   data.set("discount_value", "-3");
   assert.ok(parseFields(fields, data).errors.discount_value);
 });
+
+test("total spent counts only verified money", async () => {
+  const { totalSpent } = await import("../src/lib/dashboard/shared.ts");
+  const order = (status, agreed_amount, payment_method = "bank_transfer", currency = "PKR") => ({
+    status,
+    agreed_amount,
+    payment_method,
+    currency,
+  });
+  assert.deepEqual(totalSpent([]), []);
+  // Agreed but not paid, cancelled, or cash still to be collected: nothing is shown.
+  assert.deepEqual(
+    totalSpent([
+      order("approved", 100),
+      order("payment_pending", 100),
+      order("cancelled", 100),
+      order("processing", 100, "cash_on_delivery"),
+      order("completed", null),
+    ]),
+    [],
+  );
+  assert.deepEqual(
+    totalSpent([
+      order("paid", "100.50"),
+      order("completed", 200),
+      order("processing", 50),
+      order("completed", 5, "bank_transfer", "USD"),
+    ]),
+    [
+      { currency: "PKR", amount: 350.5 },
+      { currency: "USD", amount: 5 },
+    ],
+  );
+});
+
+test("licenses say when they end, and the nearest one is found", async () => {
+  const { expiryText, licenseSummary, daysBetween } =
+    await import("../src/lib/dashboard/shared.ts");
+  const on = "2026-12-26";
+  assert.equal(daysBetween(on, "2027-01-02"), 7);
+  assert.equal(expiryText("expiring", on, on), "Expires today");
+  assert.equal(expiryText("expiring", "2026-12-27", on), "Expires tomorrow");
+  assert.equal(expiryText("active", "2027-01-05", on), "Expires in 10 days");
+  assert.equal(expiryText("expired", "2026-12-20", on), "Expired 6 days ago");
+  assert.equal(expiryText("revoked", "2027-01-05", on), "Revoked");
+  assert.equal(expiryText("active", null, on), "No end date");
+
+  const summary = licenseSummary(
+    [
+      { status: "active", expires_on: "2027-06-01" },
+      { status: "active", expires_on: "2026-12-30" },
+      { status: "active", expires_on: "2026-12-01" },
+      { status: "revoked", expires_on: "2026-12-27" },
+      { status: "active", expires_on: null },
+    ],
+    on,
+  );
+  assert.equal(summary.active, 3);
+  assert.equal(summary.nearest.expires_on, "2026-12-30");
+  assert.ok(summary.nearestIsSoon);
+  assert.equal(licenseSummary([], on).nearest, null);
+  assert.ok(!licenseSummary([], on).nearestIsSoon);
+});
+
+test("a notice only ever leads to the account, and errors stay readable", async () => {
+  const { accountLink, noticeTarget, supportError } =
+    await import("../src/lib/dashboard/shared.ts");
+  assert.equal(accountLink("/dashboard/support/TKT-000001"), "/dashboard/support/TKT-000001");
+  for (const bad of [null, "//evil.example", "/admin", "/dashboard?x=1", "https://evil.example"]) {
+    assert.equal(accountLink(bad), null, String(bad));
+  }
+  assert.equal(noticeTarget({ ticket_id: "t", license_id: null, order_id: "o" }), "tickets/t");
+  assert.equal(noticeTarget({ ticket_id: null, license_id: "l", order_id: "o" }), "licenses/l");
+  assert.equal(noticeTarget({ ticket_id: null, license_id: null, order_id: null }), null);
+  assert.match(supportError("too_many_tickets"), /several tickets/);
+  assert.match(supportError("too_many_replies"), /few minutes/);
+  assert.match(supportError("secret internal message"), /did not work/);
+});
+
+test("ticket forms accept only what the database accepts", async () => {
+  const { ticketSchema, replySchema } = await import("../src/lib/dashboard/schema.ts");
+  const good = { subject: "Server down", priority: "high", description: "It stopped responding." };
+  assert.ok(ticketSchema.safeParse(good).success);
+  assert.ok(!ticketSchema.safeParse({ ...good, priority: "urgent" }).success);
+  assert.ok(!ticketSchema.safeParse({ ...good, subject: "ab" }).success);
+  assert.ok(!ticketSchema.safeParse({ ...good, description: "short" }).success);
+  assert.ok(!ticketSchema.safeParse({ ...good, status: "closed" }).data?.status);
+  assert.ok(!replySchema.safeParse({ body: "   " }).success);
+});

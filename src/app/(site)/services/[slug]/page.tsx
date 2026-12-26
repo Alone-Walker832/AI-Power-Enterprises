@@ -12,6 +12,7 @@ import { pageMetadata } from "@/lib/seo";
 import { PriceNotice } from "@/components/marketing/price-notice";
 import { AddToOrder } from "@/components/orders/add-to-order";
 import { QuoteButton } from "@/components/shop/quote-button";
+import { SaveButton } from "@/components/shop/save-button";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -143,6 +144,12 @@ export default async function Page({ params }: Props) {
             name={service.title}
             path={path}
             variant="outline"
+            className="h-11 w-full rounded-xl"
+          />
+          <SaveButton
+            kind="service"
+            id={service.id}
+            path={path}
             className="h-11 w-full rounded-xl"
           />
           <Button asChild variant="outline" className="h-11 w-full rounded-xl">

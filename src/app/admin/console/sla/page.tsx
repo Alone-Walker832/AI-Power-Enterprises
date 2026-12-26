@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Plus } from "lucide-react";
+import { BellRing, Plus } from "lucide-react";
+import { ConfirmButton } from "@/components/admin/confirm-button";
 import { ContactButtons } from "@/components/admin/contact-buttons";
 import { Flash } from "@/components/admin/flash";
 import {
@@ -15,7 +16,9 @@ import {
   Table,
 } from "@/components/admin/ui";
 import { Button } from "@/components/ui/button";
+import { sendExpiryReminders } from "@/lib/admin/actions/support";
 import { addDays, formatDate, licenseState, today } from "@/lib/admin/format";
+import { renewalMessage } from "@/lib/dashboard/shared";
 import { requireAdmin } from "@/lib/admin/guard";
 import {
   contactName,
@@ -44,7 +47,12 @@ export default async function Page({ searchParams }: { searchParams: SearchParam
 
   let request = supabase
     .from("licenses")
-    .select("id, user_id, product_name, vendor, seats, expires_on, status", { count: "exact" });
+    .select(
+      "id, user_id, product_name, vendor, seats, expires_on, status, order_id, orders(order_number)",
+      {
+        count: "exact",
+      },
+    );
   if (view === "expiring") {
     request = request
       .neq("status", "revoked")
@@ -71,6 +79,16 @@ export default async function Page({ searchParams }: { searchParams: SearchParam
         title="SLA expiry"
         description="Licenses and support entitlements by expiry date."
       >
+        <ConfirmButton
+          action={sendExpiryReminders.bind(null, null)}
+          title="Send expiry reminders?"
+          description="Every customer with a license ending within 7 days gets an in-app notification, once in 24 hours at most. No email or message is sent."
+          confirmLabel="Send reminders"
+          variant="outline"
+          className="h-10 rounded-xl"
+        >
+          <BellRing aria-hidden="true" /> Send expiry reminders
+        </ConfirmButton>
         <Button asChild className="h-10 rounded-xl">
           <Link href={`${home}/licenses/new`} prefetch={false}>
             <Plus aria-hidden="true" /> New license
@@ -103,7 +121,7 @@ export default async function Page({ searchParams }: { searchParams: SearchParam
               : "No license needs attention."}
           </EmptyState>
         ) : (
-          <Table head={["Product", "Customer", "Expires", "State", "Contact"]}>
+          <Table head={["Product", "Customer", "Order", "Expires", "State", "Contact client"]}>
             {rows.map((license) => {
               const contact = people.get(license.user_id);
               const name = contactName(contact);
@@ -121,6 +139,16 @@ export default async function Page({ searchParams }: { searchParams: SearchParam
                   <Cell>
                     <RowLink href={`${home}/customers/${license.user_id}`}>{name}</RowLink>
                   </Cell>
+                  <Cell>
+                    {license.order_id ? (
+                      <RowLink href={`${home}/orders/${license.order_id}`}>
+                        {(license.orders as unknown as { order_number: string } | null)
+                          ?.order_number ?? "Order"}
+                      </RowLink>
+                    ) : (
+                      "—"
+                    )}
+                  </Cell>
                   <Cell>{formatDate(license.expires_on)}</Cell>
                   <Cell>
                     <StatusBadge value={state} />
@@ -130,10 +158,26 @@ export default async function Page({ searchParams }: { searchParams: SearchParam
                       phone={contact?.phone}
                       email={contact?.email}
                       subject={`Renewal: ${license.product_name}`}
-                      message={`Assalam o Alaikum ${name}, your ${license.product_name} ${
-                        state === "expired" ? "expired" : "expires"
-                      } on ${formatDate(license.expires_on)}. Shall we arrange the renewal? — AI Power Enterprises`}
+                      message={renewalMessage(
+                        name,
+                        license.product_name,
+                        state,
+                        license.expires_on ? formatDate(license.expires_on) : null,
+                      )}
                     />
+                    {(state === "expiring" || state === "expired") && (
+                      <ConfirmButton
+                        action={sendExpiryReminders.bind(null, license.id)}
+                        title="Send an in-app reminder?"
+                        description="The customer sees it under Notifications in their account. No email or message is sent."
+                        confirmLabel="Send reminder"
+                        variant="ghost"
+                        size="sm"
+                        className="mt-1 rounded-lg"
+                      >
+                        <BellRing aria-hidden="true" /> Remind
+                      </ConfirmButton>
+                    )}
                   </Cell>
                 </tr>
               );

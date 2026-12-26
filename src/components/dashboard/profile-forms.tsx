@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useActionState, useEffect } from "react";
 import { toast } from "sonner";
 import { saveAddress, updateProfile } from "@/app/dashboard/actions";
@@ -8,15 +9,20 @@ import { IDLE, type FormState } from "@/lib/auth/schemas";
 
 type Values = Partial<Record<string, string>>;
 
-function useSavedToast(state: FormState) {
-  useEffect(() => {
-    if (state.status === "success" && state.message) toast.success(state.message);
-  }, [state]);
+/**
+ * A form action that reports success as soon as the answer arrives, not from an effect: saving the
+ * first address takes its form off the page, and it must still be reported.
+ */
+function useSaving(save: (state: FormState, data: FormData) => Promise<FormState>) {
+  return useActionState(async (previous: FormState, data: FormData) => {
+    const result = await save(previous, data);
+    if (result.status === "success" && result.message) toast.success(result.message);
+    return result;
+  }, IDLE);
 }
 
 export function ProfileForm({ initial }: { initial: Values }) {
-  const [state, action] = useActionState(updateProfile, IDLE);
-  useSavedToast(state);
+  const [state, action] = useSaving(updateProfile);
   const value = (name: string) => state.values?.[name] ?? initial[name] ?? "";
   const field = (name: string) => ({
     name,
@@ -50,9 +56,23 @@ export function ProfileForm({ initial }: { initial: Values }) {
   );
 }
 
-export function AddressForm({ initial }: { initial: Values }) {
-  const [state, action] = useActionState(saveAddress, IDLE);
-  useSavedToast(state);
+/** A new address, or the one with "id". "onSaved" is where to go once it is stored. */
+export function AddressForm({
+  initial,
+  id,
+  isDefault,
+  onSaved,
+}: {
+  initial: Values;
+  id?: string;
+  isDefault?: boolean;
+  onSaved: string;
+}) {
+  const router = useRouter();
+  const [state, action] = useSaving(saveAddress);
+  useEffect(() => {
+    if (state.status === "success") router.replace(onSaved, { scroll: false });
+  }, [state, router, onSaved]);
   const field = (name: string) => ({
     name,
     defaultValue: state.values?.[name] ?? initial[name] ?? "",
@@ -61,6 +81,10 @@ export function AddressForm({ initial }: { initial: Values }) {
 
   return (
     <form action={action} className="grid gap-4 sm:grid-cols-2" noValidate>
+      {id && <input type="hidden" name="id" value={id} />}
+      <div className="sm:col-span-2">
+        <Field label="Label, such as Office (optional)" maxLength={60} {...field("label")} />
+      </div>
       <Field
         label="Recipient name"
         autoComplete="name"
@@ -112,6 +136,12 @@ export function AddressForm({ initial }: { initial: Values }) {
         maxLength={20}
         {...field("postal_code")}
       />
+      {!isDefault && (
+        <label className="flex items-center gap-2 self-end pb-3 text-sm">
+          <input type="checkbox" name="is_default" className="size-4 accent-primary" />
+          Use as my default address
+        </label>
+      )}
       <div className="space-y-3 sm:col-span-2">
         {state.status === "error" && <FormAlert status="error" message={state.message} />}
         <SubmitButton className="w-full sm:w-auto">Save address</SubmitButton>
